@@ -53,7 +53,7 @@
     cle.addEventListener("input", () => { erreur.textContent = ""; });
     return el("section", { class: "carte colonne prune" },
       el("h2", {}, "Jarvis"),
-      el("p", {}, "Tes demandes et les données utiles pour y répondre sont envoyées à l'API Claude d'Anthropic, payante à l'usage. Le journal, l'humeur et les finances ne sont lus qu'avec ton accord, à chaque demande."),
+      el("p", {}, "Tes demandes et les données utiles pour y répondre sont envoyées à l'API Claude d'Anthropic, payante à l'usage. Ton livre, ton humeur et ta bourse ne sont lus qu'avec ton accord, à chaque demande."),
       presente
         ? [el("p", {}, "Une clé est enregistrée sur cet appareil."),
            el("label", {}, "Modèle", el("select", { "data-cle": "modele-jarvis", onchange: (e) => Donnees.modifier("reglages", "jarvis", { modele: e.target.value }) },
@@ -76,7 +76,7 @@
   const afficher = () => {
     const champ = el("input", { type: "file", accept: ".json,application/json", hidden: true, id: "fichier-import", onchange: (e) => importer(e.target) });
     return [
-      el("a", { class: "lien retour", href: "#aujourdhui", "data-cle": "retour" }, icone("gauche"), "Aujourd'hui"),
+      el("a", { class: "lien retour", href: "#aujourdhui", "data-cle": "retour" }, icone("gauche"), "Jour"),
       el("header", { class: "entete" }, el("h1", {}, "Réglages")),
       el("div", { class: "cartes" }, el("section", { class: "carte colonne" },
         el("h2", {}, "Mes données"),

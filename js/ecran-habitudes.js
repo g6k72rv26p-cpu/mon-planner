@@ -79,7 +79,7 @@
       .filter(([, j]) => j.journal || j.humeur || j.mauvaisJour || Object.keys(j.sommeil ?? {}).length)
       .sort(([a], [b]) => b.localeCompare(a));
     return el("section", { class: "carte" },
-      el("h2", {}, "Sommeil et journal"),
+      el("h2", {}, "Sommeil et livre"),
       lignes.length
         ? el("ul", { class: "liste souvenirs" }, lignes.map(([d, j]) => {
             const s = j.sommeil ?? {};
@@ -101,9 +101,9 @@
     const montrees = habitudes.filter((h) => !h.masquee || Logique.nombreDeFois(Object.values(fiches), h.id));
     const reussies = Object.values(fiches).filter(Logique.journeeReussie).length;
     return [
-      el("a", { class: "lien retour", href: "#aujourdhui", "data-cle": "retour" }, icone("gauche"), "Aujourd'hui"),
+      el("a", { class: "lien retour", href: "#aujourdhui", "data-cle": "retour" }, icone("gauche"), "Jour"),
       el("header", { class: "entete" },
-        el("div", {}, el("h1", {}, "Habitudes"),
+        el("div", {}, el("h1", {}, "Cahier"),
           el("p", { class: "discret" }, dateLisible(mois + "-01", { month: "long", year: "numeric" }),
             reussies ? ` · ${reussies} ${reussies > 1 ? "journées réussies" : "journée réussie"}` : "")),
         el("div", { class: "fleches" },

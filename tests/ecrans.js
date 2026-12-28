@@ -36,6 +36,9 @@ const sortie = process.argv[2];
     const terminer = () => p.getByRole("button", { name: "Terminé" }).click();
     const coche = async (l) => (await l.getAttribute("aria-checked")) === "true";
 
+    // Les lettres du Sentier viennent du dossier fonts
+    assert.deepEqual(await p.evaluate(async () => { await document.fonts.ready; return [...document.fonts].map((f) => f.status); }), ["loaded", "loaded"]);
+
     // Cocher en un geste, puis recharger
     assert.equal(await p.getByRole("checkbox").count(), 3);
     await eau().click();
@@ -49,14 +52,14 @@ const sortie = process.argv[2];
     await terminer();
     await p.locator('[data-cle="ouvrir-sommeil"]', { hasText: "7 h 30" }).waitFor();
     assert.equal(await p.evaluate(() => document.activeElement.dataset.cle), "ouvrir-sommeil");
-    await ouvrir("Journal");
+    await ouvrir("Livre");
     await p.getByRole("button", { name: "Ça va" }).click();
-    await p.getByLabel("Journal du jour").fill("Première ligne\n<b>et une autre</b> 🌿");
+    await p.getByLabel("Page du jour").fill("Première ligne\n<b>et une autre</b> 🌿");
     await p.reload(); // juste après la frappe : rien ne doit se perdre
     assert.ok(await coche(eau()));
     await verifierLargeur("aujourdhui");
-    await ouvrir("Journal");
-    assert.equal(await p.getByLabel("Journal du jour").inputValue(), "Première ligne\n<b>et une autre</b> 🌿");
+    await ouvrir("Livre");
+    assert.equal(await p.getByLabel("Page du jour").inputValue(), "Première ligne\n<b>et une autre</b> 🌿");
     await p.keyboard.press("Escape");
     await ouvrir("Sommeil");
     assert.equal(await p.getByLabel("Coucher").inputValue(), "23:15");
@@ -87,8 +90,8 @@ const sortie = process.argv[2];
     await p.getByRole("button", { name: "Mauvais jour" }).click();
 
     // Grille du mois
-    await p.getByRole("link", { name: "Suivi" }).click();
-    await p.getByRole("heading", { name: "Habitudes", exact: true, level: 1 }).waitFor();
+    await p.getByRole("link", { name: "Cahier" }).click();
+    await p.getByRole("heading", { name: "Cahier", exact: true, level: 1 }).waitFor();
     await p.getByText("2 fois ce mois-ci").waitFor();
     await p.getByRole("button", { name: "Boire un verre d'eau au réveil, 26 décembre" }).click();
     await p.getByText("3 fois ce mois-ci").waitFor();
@@ -103,14 +106,14 @@ const sortie = process.argv[2];
     await p.getByRole("button", { name: "Enregistrer" }).click();
     await p.getByRole("button", { name: "Monter Bouger 5 minutes" }).click();
     await verifierLargeur("habitudes");
-    await onglet("Aujourd'hui").click();
-    await p.getByRole("heading", { name: "Aujourd'hui", exact: true, level: 1 }).waitFor();
+    await onglet("Jour").click();
+    await p.getByRole("heading", { name: "Jour", exact: true, level: 1 }).waitFor();
     assert.equal(await p.getByRole("checkbox").count(), 3);
     assert.equal(await p.getByRole("checkbox").first().textContent(), "Bouger 5 minutes");
 
     // Sport : une séance en un geste, puis arrivée à Bree avec une seconde
     await p.getByRole("button", { name: /^Séance du jour.*Marche tranquille.*15 min/ }).click();
-    await p.getByRole("heading", { name: "Sport", exact: true, level: 1 }).waitFor();
+    await p.getByRole("heading", { name: "Sentier", exact: true, level: 1 }).waitFor();
     await p.getByText("Encore 30 minutes d'effort").waitFor();
     await p.getByRole("button", { name: "C'est fait" }).click();
     await p.getByText("Faite, 15 min").waitFor();
@@ -162,12 +165,12 @@ const sortie = process.argv[2];
     await p.getByRole("button", { name: "C'est fait" }).waitFor();
     assert.equal(await total(), avantDeplacement);
     await p.getByRole("button", { name: "C'est fait" }).click();
-    await onglet("Aujourd'hui").click();
+    await onglet("Jour").click();
     await p.getByRole("button", { name: /^Séance du jour.*Faite/ }).waitFor();
 
     // Repas : prévoir, adapter les quantités, faire les courses
-    await onglet("Repas").click();
-    await p.getByRole("heading", { name: "Repas", exact: true, level: 1 }).waitFor();
+    await onglet("Festin").click();
+    await p.getByRole("heading", { name: "Festin", exact: true, level: 1 }).waitFor();
     const caseRepas = (jour, moment) => p.locator(`[data-cle="repas-${jour}-${moment}"]`);
     await caseRepas("2026-12-28", "soir").click();
     await verifierLargeur("choisir-plat");
@@ -226,8 +229,8 @@ const sortie = process.argv[2];
     await verifierLargeur("recettes");
 
     // Finances : budget, dépenses, catégories, épargne
-    await onglet("Finances").click();
-    await p.getByRole("heading", { name: "Finances", exact: true, level: 1 }).waitFor();
+    await onglet("Bourse").click();
+    await p.getByRole("heading", { name: "Bourse", exact: true, level: 1 }).waitFor();
     await p.getByText("Du 1er décembre au 31 décembre").waitFor();
     await verifierLargeur("finances-vide");
     const enregistrer = () => p.getByRole("button", { name: "Enregistrer" }).click();
@@ -363,7 +366,7 @@ const sortie = process.argv[2];
     // Lecture privée refusée, puis acceptée ; la demande suivante ne renvoie plus les données
     const prive = () => appelle(["lire_planner", { sujets: ["sommeil", "habitudes"], debut: "2026-12-28", fin: "2026-12-28" }], ["lire_prive", { sujets: ["journal"], debut: "2026-12-28", fin: "2026-12-28" }]);
     await demande("Comment va ma semaine ?", prive(), parle("D'accord, sans le journal."));
-    await p.getByRole("heading", { name: "Lire ton journal ?" }).waitFor();
+    await p.getByRole("heading", { name: "Lire ton livre ?" }).waitFor();
     assert.ok(!JSON.stringify(recues).includes("Première ligne"));
     await p.getByRole("button", { name: "Refuser" }).click();
     await p.getByText("D'accord, sans le journal.").waitFor();
@@ -424,7 +427,7 @@ const sortie = process.argv[2];
     assert.equal(await p.locator("dialog .erreur, .proposition").count(), 0);
     await terminer();
     await p.unroute("https://api.anthropic.com/**");
-    await onglet("Aujourd'hui").click();
+    await onglet("Jour").click();
 
     // Export, effacement, import : identique
     await p.getByRole("link", { name: "Réglages" }).click();
@@ -444,18 +447,20 @@ const sortie = process.argv[2];
     assert.deepEqual(await p.evaluate(() => Donnees.toutLire()), avant);
 
     // Texte doublé : rien ne déborde, et les cibles tactiles restent assez grandes
-    for (const ecran of ["Finances", "Repas", "Sport", "Aujourd'hui", "Habitudes"]) {
-      await (ecran === "Habitudes" ? p.getByRole("link", { name: "Suivi" }) : onglet(ecran)).click();
+    for (const ecran of ["Bourse", "Festin", "Sentier", "Jour", "Cahier"]) {
+      await (ecran === "Cahier" ? p.getByRole("link", { name: "Cahier" }) : onglet(ecran)).click();
       await p.getByRole("heading", { name: ecran, exact: true, level: 1 }).waitFor();
       const petites = await p.evaluate(() => [...document.querySelectorAll("button, a")]
         .filter((e) => { const r = e.getBoundingClientRect(); return r.height < 43.5 || r.width < 40; }).map((e) => `${e.dataset.cle || e.textContent} ${e.getBoundingClientRect().width}x${e.getBoundingClientRect().height}`));
       if (largeur < 500) assert.deepEqual(petites, [], `cibles trop petites : ${ecran}`);
       await p.evaluate(() => { document.documentElement.style.fontSize = "34px"; });
-      await verifierLargeur(`grand-texte-${ecran === "Aujourd'hui" ? "aujourdhui" : ecran.toLowerCase()}`);
+      await verifierLargeur(`grand-texte-${ecran.toLowerCase()}`);
       await p.evaluate(() => { document.documentElement.style.fontSize = ""; });
     }
 
     // Textes posés sur le dégradé : contraste mesuré sur les pixels, au pire endroit de l'écran
+    // Les étoiles, des points isolés d'un pixel, sont retirées de la mesure.
+    await p.addStyleTag({ content: "body::after { display: none; }" });
     for (const mode of ["light", "dark"]) {
       await p.emulateMedia({ colorScheme: mode });
       await p.evaluate(() => { document.getElementById("ecran").hidden = document.getElementById("onglets").hidden = document.getElementById("jarvis").hidden = document.getElementById("message").hidden = true; });
@@ -469,7 +474,7 @@ const sortie = process.argv[2];
         let min = 1, max = 0;
         for (let i = 0; i < px.length; i += 4 * 7) { const l = lum(px[i], px[i + 1], px[i + 2]); min = Math.min(min, l); max = Math.max(max, l); }
         document.getElementById("ecran").hidden = document.getElementById("onglets").hidden = document.getElementById("jarvis").hidden = document.getElementById("message").hidden = false;
-        return Object.fromEntries(["--texte", "--discret", "--sauge", "--bleu", "--or", "--canard", "--prune"].map((nom) => {
+        return Object.fromEntries(["--texte", "--discret", "--sauge", "--bleu", "--or", "--canard", "--prune", "--rose", "--orange", "--indigo"].map((nom) => {
           g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(nom); g.fillRect(0, 0, 1, 1);
           const t = lum(...g.getImageData(0, 0, 1, 1).data);
           return [nom, Math.min(...[min, max].map((f) => (Math.max(t, f) + 0.05) / (Math.min(t, f) + 0.05)))];
@@ -489,15 +494,15 @@ const sortie = process.argv[2];
     await cdp.send("Emulation.setEmulatedMedia", { features: [] });
 
     // Passage de minuit, appli ouverte
-    await onglet("Aujourd'hui").click();
-    await p.getByRole("heading", { name: "Aujourd'hui", exact: true, level: 1 }).waitFor();
+    await onglet("Jour").click();
+    await p.getByRole("heading", { name: "Jour", exact: true, level: 1 }).waitFor();
     await p.clock.setFixedTime(new Date("2026-12-29T00:01:00+01:00"));
     await p.clock.runFor(31000);
     await p.getByText("Mardi 29 décembre").waitFor();
     assert.equal(await p.getByRole("checkbox").count(), 4);
     assert.equal(await coche(eau()), false);
 
-    if (sortie) { await p.emulateMedia({ colorScheme: "dark" }); await p.screenshot({ path: `${sortie}/${largeur}-sombre.png` }); await ouvrir("Journal"); await p.waitForTimeout(500); await p.screenshot({ path: `${sortie}/${largeur}-sombre-journal.png` }); }
+    if (sortie) { await p.emulateMedia({ colorScheme: "dark" }); await p.screenshot({ path: `${sortie}/${largeur}-sombre.png` }); await ouvrir("Livre"); await p.waitForTimeout(500); await p.screenshot({ path: `${sortie}/${largeur}-sombre-journal.png` }); }
     assert.deepEqual(erreurs, []);
     console.log(`${largeur} px : OK`);
     await ctx.close();

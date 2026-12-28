@@ -2,9 +2,9 @@
 (() => {
   const { el, icone, message } = Interface;
   // Un module n'apparaît ici que lorsqu'il fonctionne (5 onglets au plus).
-  // Habitudes et Réglages s'ouvrent depuis Aujourd'hui.
-  const ONGLETS = [["aujourdhui", "Aujourd'hui", "soleil"], ["sport", "Sport", "sport"], ["repas", "Repas", "repas"],
-    ["finances", "Finances", "finances"]];
+  // Le Cahier (habitudes) et les Réglages s'ouvrent depuis Jour.
+  const ONGLETS = [["aujourdhui", "Jour", "jour"], ["sport", "Sentier", "sentier"], ["repas", "Festin", "festin"],
+    ["finances", "Bourse", "bourse"]];
   const ECRANS = ["aujourdhui", "habitudes", "sport", "repas", "finances", "reglages"];
   const maintenant = () => Logique.versTexte(new Date());
 
@@ -39,7 +39,7 @@
 
     document.getElementById("onglets").replaceChildren(el("p", {}, "Mon planner"), ...ONGLETS.map(([id, texte, ic]) =>
       el("a", {
-        href: `#${id}`, "data-cle": `onglet-${id}`, // Les écrans sans onglet s'ouvrent depuis Aujourd'hui, qui reste donc allumé.
+        href: `#${id}`, "data-cle": `onglet-${id}`, // Les écrans sans onglet s'ouvrent depuis Jour, qui reste donc allumé.
         "aria-current": id === ecran ? "page" : id === "aujourdhui" && !ONGLETS.some(([o]) => o === ecran) ? "true" : null,
         // Toucher l'onglet ramène toujours au jour ou au mois en cours.
         onclick: () => {

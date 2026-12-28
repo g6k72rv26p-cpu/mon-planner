@@ -2,7 +2,7 @@
 // Les réponses de l'IA sont toujours affichées comme du texte, jamais comme du HTML.
 (() => {
   const { el, icone, feuille } = Interface;
-  const EXEMPLES = ["Propose-moi trois dîners simples cette semaine", "J'ai dépensé 12,50 € au marché", "Ajoute un rendez-vous dentiste mardi à 14 h 30"];
+  const EXEMPLES = ["Propose-moi trois dîners simples cette semaine", "J'ai dépensé 12,50 € au marché", "Ajoute un rendez-vous dentiste mardi à 14 h 30"];
   let arret = null; // présent pendant une demande
   let fenetre = null;
 

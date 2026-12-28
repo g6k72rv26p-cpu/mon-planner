@@ -276,7 +276,7 @@
     const enCours = decalage === 0;
     const aller = (n) => () => { decalage += n; Donnees.prevenir(); };
     return [
-      el("header", { class: "entete" }, el("h1", {}, "Finances")),
+      el("header", { class: "entete" }, el("h1", {}, "Bourse")),
       el("div", { class: "sous-titre periode" },
         el("p", { class: "discret" }, `Du ${jourMois(periode.debut)} au ${jourMois(Logique.ajouterJours(periode.fin, -1))}`),
         el("div", { class: "fleches" },

@@ -211,7 +211,7 @@
   };
 
   const afficher = ({ aujourdhui }) => [
-    el("header", { class: "entete" }, el("h1", {}, "Repas")),
+    el("header", { class: "entete" }, el("h1", {}, "Festin")),
     el("div", { class: "segments", role: "group", "aria-label": "Choisir la vue" }, VUES.map(([id, nom]) =>
       el("button", { type: "button", "aria-pressed": String(vue === id), "data-cle": `vue-${id}`, onclick: () => { vue = id; redessiner(); } }, nom))),
     ...{ semaine: vueSemaine, recettes: vueRecettes, courses: vueCourses }[vue](aujourdhui),

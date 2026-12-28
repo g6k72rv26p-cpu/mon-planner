@@ -180,7 +180,7 @@
     const programme = Logique.trier(Donnees.lister("programme"));
     const seances = Donnees.lister("seances").sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
     return [
-      el("header", { class: "entete" }, el("h1", {}, "Sport")),
+      el("header", { class: "entete" }, el("h1", {}, "Sentier")),
       el("div", { class: "colonnes" },
         el("div", {}, seanceDuJour(aujourdhui, programme), voyage()),
         el("div", {}, graphique(seances, aujourdhui), recentes(seances, aujourdhui), monProgramme(programme))),

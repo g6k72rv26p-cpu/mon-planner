@@ -40,7 +40,7 @@
     const suivante = Logique.ajouterJours(date, 7);
     const derniere = Logique.semaineAutour(date, aujourdhui).includes(aujourdhui);
     return el("header", {},
-      el("h1", {}, date === aujourdhui ? "Aujourd'hui" : dateLisible(date, { weekday: "long" })),
+      el("h1", {}, date === aujourdhui ? "Jour" : dateLisible(date, { weekday: "long" })),
       el("div", { class: "sous-titre" },
         el("p", { class: "discret" }, dateLisible(date, date === aujourdhui
           ? { weekday: "long", day: "numeric", month: "long" }
@@ -76,7 +76,7 @@
     ];
   }, "ouvrir-sommeil");
 
-  const ouvrirJournal = (date) => feuille("Journal", "orange", () => {
+  const ouvrirJournal = (date) => feuille("Livre", "orange", () => {
     enregistrerJournal();
     const jour = lireJour(date);
     return [
@@ -85,7 +85,7 @@
         choisir: (v) => Donnees.modifier("jours", date, { humeur: v }),
       }),
       el("textarea", {
-        rows: 5, "aria-label": "Journal du jour", placeholder: "Une ligne suffit, si tu en as envie.",
+        rows: 5, "aria-label": "Page du jour", placeholder: "Une ligne suffit, si tu en as envie.",
         "data-cle": "journal", value: jour.journal ?? "",
         oninput: (e) => {
           enAttente = { date, texte: e.target.value };
@@ -105,14 +105,14 @@
       el("div", { class: "titre large" }, el("h2", {}, "Ma journée")),
       el("div", { class: "groupe" },
         date === aujourdhui && EcranSport.prevues(date).map((p) => ligne({
-          cle: `seance-du-jour-${p.id}`, ic: "sport", teinte: "bleu", titre: "Séance du jour", detail: p.nom,
+          cle: `seance-du-jour-${p.id}`, ic: "sentier", teinte: "bleu", titre: "Séance du jour", detail: p.nom,
           valeur: p.faite ? "Faite" : Logique.texteDuree(p.duree), ouvre: "page", onclick: () => { location.hash = "sport"; },
         })),
         ligne({ cle: "ouvrir-sommeil", ic: "lune", teinte: "indigo", titre: "Sommeil", valeur: nuit || "À noter", ouvre: true, onclick: () => ouvrirSommeil(date) }),
-        ligne({ cle: "ouvrir-journal", ic: "crayon", teinte: "orange", titre: "Journal", valeur: journal || "À écrire", ouvre: true, onclick: () => ouvrirJournal(date) })));
+        ligne({ cle: "ouvrir-journal", ic: "livre", teinte: "orange", titre: "Livre", valeur: journal || "À écrire", ouvre: true, onclick: () => ouvrirJournal(date) })));
   };
 
-  const lienSuivi = () => el("a", { class: "lien suivi", href: "#habitudes", "data-cle": "suivi" }, "Suivi", icone("droite"));
+  const lienSuivi = () => el("a", { class: "lien suivi", href: "#habitudes", "data-cle": "suivi" }, "Cahier", icone("droite"));
 
   const mauvaisJour = (date, jour, habitudes) => {
     const m = jour.mauvaisJour;
@@ -142,7 +142,7 @@
           ? prevues.map((h) => caseHabitude(date, jour, h))
           : el("p", { class: "vide" }, "Rien de prévu ce jour-là. Profite.")),
       el("div", { class: "groupe" }, ligne({
-        cle: "mauvais-jour", ic: "feuille", teinte: "rose", titre: "Mauvais jour", detail: "Alléger la journée, sans rien perdre",
+        cle: "mauvais-jour", ic: "pluie", teinte: "rose", titre: "Mauvais jour", detail: "Alléger la journée, sans rien perdre",
         onclick: () => {
           const m = Logique.preparerMauvaisJour(toutes, jour, date, Contenu.petitesActions);
           Donnees.modifier("jours", date, { mauvaisJour: m });
