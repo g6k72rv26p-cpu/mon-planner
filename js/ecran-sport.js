@@ -1,6 +1,6 @@
 // Sport : séance du jour, voyage, minutes par semaine, séances et programme.
 (() => {
-  const { el, ligne, feuille, message, dialogue, choixJours, idHasard, date: dateLisible } = Interface;
+  const { el, ligne, feuille, message, formulaire, choixJours, idHasard, date: dateLisible } = Interface;
   const TYPES = { marche: "Marche", course: "Course", velo: "Vélo", etirements: "Étirements", yoga: "Yoga", mobilite: "Mobilité" };
   const JOURS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
   const ETAPES = Contenu.etapes;
@@ -43,21 +43,6 @@
     return Logique.dureeValide(d) ? d : null;
   };
 
-  // Fenêtre avec Annuler, Enregistrer et parfois Supprimer. valider renvoie un texte d'erreur, ou rien.
-  const formulaire = (titre, champs, valider, supprimer) => {
-    const erreur = el("p", { class: "erreur", role: "alert" });
-    const d = dialogue(titre, el("div", { class: "formulaire" }, champs, erreur), [
-      supprimer && el("button", { type: "button", class: "lien danger", onclick: () => { d.close(); supprimer(); } }, "Supprimer"),
-      el("button", { type: "button", class: "lien", onclick: () => d.close() }, "Annuler"),
-      el("button", { type: "button", class: "bouton", onclick: () => {
-        const r = valider();
-        if (typeof r === "string") { erreur.textContent = r; return; }
-        d.close();
-        r();
-      } }, "Enregistrer"),
-    ].filter(Boolean), "bleu");
-  };
-
   // base : séance à modifier (avec id) ou valeurs proposées.
   const editerSeance = (base, aujourdhui, existe = false) => {
     const type = choixType(base.type);
@@ -68,7 +53,7 @@
     const montrer = () => { zoneKm.hidden = !Logique.AVEC_DISTANCE.includes(type.value); };
     type.addEventListener("change", montrer);
     montrer();
-    formulaire(existe ? "Modifier la séance" : "Noter une séance", [
+    formulaire(existe ? "Modifier la séance" : "Noter une séance", "bleu", [
       el("label", {}, "Activité", type), el("label", {}, "Jour", jour), el("label", {}, "Durée en minutes", duree), zoneKm,
     ], () => {
       const d = lireDuree(duree);
@@ -92,7 +77,7 @@
     const type = choixType(p?.type ?? "marche");
     const duree = champDuree(p?.duree ?? 15);
     const jours = choixJours(p?.jours ?? []);
-    formulaire(p ? "Modifier le programme" : "Ajouter au programme", [
+    formulaire(p ? "Modifier le programme" : "Ajouter au programme", "bleu", [
       el("label", {}, "Nom", nom), el("label", {}, "Activité", type), el("label", {}, "Durée en minutes", duree), jours.element,
     ], () => {
       const d = lireDuree(duree);
@@ -155,7 +140,7 @@
     const semaines = Logique.minutesParSemaine(seances, aujourdhui, 8);
     const max = Math.max(...semaines.map((s) => s.minutes));
     if (!semaines.some((s) => s.lundi === semaineChoisie)) semaineChoisie = semaines.at(-1).lundi;
-    const nomSemaine = (s, i) => i === 7 ? "Cette semaine" : `Semaine du ${Logique.versDate(s.lundi).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
+    const nomSemaine = (s, i) => i === 7 ? "Cette semaine" : `Semaine du ${dateLisible(s.lundi, { day: "numeric", month: "long" })}`;
     const lecture = el("p", { class: "lecture", "aria-live": "polite" });
     const barres = semaines.map((s, i) => el("button", {
       type: "button", class: "barre-semaine", "data-cle": `semaine-${s.lundi}`, "aria-label": `${nomSemaine(s, i)} : ${minutes(s.minutes)}`,

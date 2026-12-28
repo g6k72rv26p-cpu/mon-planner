@@ -3,8 +3,9 @@
   const { el, icone, message } = Interface;
   // Un module n'apparaît ici que lorsqu'il fonctionne (5 onglets au plus).
   // Habitudes et Réglages s'ouvrent depuis Aujourd'hui.
-  const ONGLETS = [["aujourdhui", "Aujourd'hui", "soleil"], ["sport", "Sport", "sport"], ["repas", "Repas", "repas"]];
-  const ECRANS = ["aujourdhui", "habitudes", "sport", "repas", "reglages"];
+  const ONGLETS = [["aujourdhui", "Aujourd'hui", "soleil"], ["sport", "Sport", "sport"], ["repas", "Repas", "repas"],
+    ["finances", "Finances", "finances"]];
+  const ECRANS = ["aujourdhui", "habitudes", "sport", "repas", "finances", "reglages"];
   const maintenant = () => Logique.versTexte(new Date());
 
   let aujourdhui = maintenant();
@@ -30,6 +31,7 @@
       habitudes: () => EcranHabitudes.afficher({ mois, aujourdhui, allerAuMois, allerAuJour }),
       sport: () => EcranSport.afficher({ aujourdhui }),
       repas: () => EcranRepas.afficher({ aujourdhui }),
+      finances: () => EcranFinances.afficher({ aujourdhui }),
       reglages: () => EcranReglages.afficher(),
     }[ecran]();
     zone.replaceChildren(...contenu);
@@ -43,6 +45,7 @@
         onclick: () => {
           if (id === "aujourdhui") date = aujourdhui;
           if (id === "repas") EcranRepas.revenir();
+          if (id === "finances") EcranFinances.revenir();
           if (id === ecranActuel()) dessiner();
         },
       }, icone(ic), texte)));

@@ -155,8 +155,50 @@
     return meilleur[0];
   };
 
+  // --- Finances : toujours en centimes entiers ---
+  const MONTANT_MAX = 100000000;
+  // « 1 234,50 € » donne 123450. null si ce n'est pas un montant.
+  const lireMontant = (texte) => {
+    const m = /^(\d+)(?:[.,](\d{1,2}))?€?$/.exec(texte.replace(/\s/g, ""));
+    const centimes = m ? Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")) : 0;
+    return centimes >= 1 && centimes <= MONTANT_MAX ? centimes : null;
+  };
+  const texteMontant = (centimes) => (centimes / 100).toLocaleString("fr-FR", {
+    style: "currency", currency: "EUR", minimumFractionDigits: centimes % 100 ? 2 : 0, maximumFractionDigits: 2,
+  });
+  const joursEntre = (a, b) => Math.round((versDate(b) - versDate(a)) / 86400000);
+  // Mois de budget contenant la date, décalé de n mois. fin est le premier jour du suivant.
+  const periodeBudget = (date, jourPaie, n = 0) => {
+    const debutDe = (mois) => { const jours = joursDuMois(mois); return jours[Math.min(jourPaie, jours.length) - 1]; };
+    const mois = date.slice(0, 7);
+    const premier = ajouterMois(mois, n - (date < debutDe(mois) ? 1 : 0));
+    return { debut: debutDe(premier), fin: debutDe(ajouterMois(premier, 1)) };
+  };
+  const totalMontants = (liste) => liste.reduce((t, x) => t + x.montant, 0);
+  // Les versements ne comptent qu'au-delà de l'épargne prévue ; un retrait revient dans le budget.
+  const bilanBudget = ({ lignes, epargne, depenses, versements }, { debut, fin }) => {
+    const dedans = (x) => x.date >= debut && x.date < fin;
+    const revenus = totalMontants(lignes.filter((l) => l.type === "revenu"));
+    const charges = totalMontants(lignes.filter((l) => l.type === "charge"));
+    const depense = totalMontants(depenses.filter(dedans));
+    const verse = totalMontants(versements.filter((v) => dedans(v) && v.montant > 0));
+    const retire = -totalMontants(versements.filter((v) => dedans(v) && v.montant < 0));
+    return { revenus, charges, depense, reste: revenus - charges - Math.max(epargne, verse) + retire - depense };
+  };
+  // Arrondi vers le bas, à l'euro dès qu'on dépasse 1 €.
+  const parJour = (reste, jours) => {
+    const c = Math.max(0, Math.floor(reste / jours));
+    return c >= 100 ? c - c % 100 : c;
+  };
+  const parCategorie = (depenses) => {
+    const totaux = new Map();
+    for (const d of depenses) totaux.set(d.categorie, (totaux.get(d.categorie) ?? 0) + d.montant);
+    return [...totaux].map(([categorie, montant]) => ({ categorie, montant })).sort((a, b) => b.montant - a.montant || a.categorie.localeCompare(b.categorie));
+  };
+
   // --- Export / import ---
-  const COLLECTIONS = ["reglages", "habitudes", "jours", "elements", "programme", "seances", "recettes", "repas", "courses"];
+  const COLLECTIONS = ["reglages", "habitudes", "jours", "elements", "programme", "seances", "recettes", "repas", "courses",
+    "budget", "depenses", "projets", "versements"];
   const FORMAT = "mon-planner";
   const estObjet = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
   const idValide = (id) => /^[A-Za-z0-9_-]{1,64}$/.test(id) && id !== "__proto__";
@@ -172,6 +214,14 @@
     [r.ingredients, r.etapes].every((l) => Array.isArray(l) && l.every(texteRempli));
   const repasValide = (m, id) => dateValide(m.date) && MOMENTS.includes(m.moment) && id === `${m.date}-${m.moment}` &&
     texteRempli(m.nom) && personnesValides(m.personnes) && absentOu(m.recette, texteRempli) && absentOu(m.achetes, estObjet);
+  const montantValide = (m) => Number.isInteger(m) && m >= 1 && m <= MONTANT_MAX;
+  const FINANCES = {
+    budget: (l) => ["revenu", "charge"].includes(l.type) && texteRempli(l.nom) && montantValide(l.montant),
+    depenses: (d) => dateValide(d.date) && montantValide(d.montant) && texteRempli(d.categorie) && absentOu(d.nom, texteRempli),
+    projets: (p) => texteRempli(p.nom) && montantValide(p.but),
+    versements: (v) => texteRempli(v.projet) && dateValide(v.date) && montantValide(Math.abs(v.montant)),
+  };
+  const reglageBudgetValide = (r) => absentOu(r.jourPaie, (j) => Number.isInteger(j) && j >= 1 && j <= 31) && absentOu(r.epargne, montantValide);
   const absentOu = (v, test) => v === undefined || test(v);
   const niveau = (max) => (v) => Number.isInteger(v) && v >= 1 && v <= max;
   const seanceValide = (s) => sportValide(s) && dateValide(s.date) &&
@@ -205,6 +255,8 @@
           (collection !== "recettes" || recetteValide(fiche)) &&
           (collection !== "repas" || repasValide(fiche, id)) &&
           (collection !== "courses" || texteRempli(fiche.nom)) &&
+          (FINANCES[collection]?.(fiche) ?? true) &&
+          (collection !== "reglages" || id !== "budget" || reglageBudgetValide(fiche)) &&
           (collection !== "seances" || seanceValide(fiche)) &&
           (collection !== "reglages" || id !== "voyage" || absentOu(fiche.depart, (d) => Number.isInteger(d) && d >= 0)) &&
           (collection !== "jours" || (dateValide(id) && jourValide(fiche)));
@@ -219,6 +271,7 @@
     dureeSommeil, texteDuree, trier, habitudesDuJour, estCochee, nombreDeFois, journeeReussie,
     preparerMauvaisJour, TYPES_SPORT, AVEC_DISTANCE, minutesTotales, positionVoyage,
     minutesParSemaine, lireDistance, dureeValide, MOMENTS, lireIngredient,
-    cleIngredient, texteQuantite, listeCourses, rayon, personnesValides, COLLECTIONS, creerExport, lireExport,
+    cleIngredient, texteQuantite, listeCourses, rayon, personnesValides,
+    lireMontant, texteMontant, joursEntre, periodeBudget, bilanBudget, parJour, parCategorie, COLLECTIONS, creerExport, lireExport,
   };
 })();

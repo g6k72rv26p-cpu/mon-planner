@@ -20,6 +20,7 @@
     lune: '<path d="M20 14.5A8.500 8.500 0 1 1 9.500 4a6.800 6.800 0 0 0 10.500 10.500Z"/>',
     sport: '<path d="M3 9.500v5M6.500 6.500v11M17.500 6.500v11M21 9.500v5M6.500 12h11"/>',
     repas: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2.500 0-3-2-3-5s1.200-6 3-6z"/>',
+    finances: '<path d="M18 7V5.500A1.500 1.500 0 0 0 16.500 4H6a2.500 2.500 0 0 0 0 5h12.500A1.500 1.500 0 0 1 20 10.500V18a2 2 0 0 1-2 2H6a2.500 2.500 0 0 1-2.500-2.500v-11M16 14.500h.5"/>',
     crayon: '<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19 4 20ZM13 20h7"/>',
     gauche: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
     droite: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
@@ -98,6 +99,24 @@
     return d;
   };
 
+  // Fenêtre avec Annuler, Enregistrer et parfois Supprimer.
+  // valider renvoie un texte d'erreur, ou l'action à faire une fois la fenêtre fermée.
+  const formulaire = (titre, teinte, champs, valider, supprimer) => {
+    const erreur = el("p", { class: "erreur", role: "alert" });
+    const enregistrer = () => {
+      const r = valider();
+      if (typeof r === "string") { erreur.textContent = r; return; }
+      d.close();
+      r();
+    };
+    const d = dialogue(titre, el("div", { class: "formulaire" }, champs, erreur), [
+      supprimer && el("button", { type: "button", class: "lien danger", onclick: () => { d.close(); supprimer(); } }, "Supprimer"),
+      el("button", { type: "button", class: "lien", onclick: () => d.close() }, "Annuler"),
+      el("button", { type: "button", class: "bouton", onclick: enregistrer }, "Enregistrer"),
+    ].filter(Boolean), teinte);
+    d.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); enregistrer(); } });
+  };
+
   // Ligne d'une liste : icône, titre, précision et valeur éventuelles.
   const ligne = ({ cle, ic, teinte = "", titre, detail, valeur, ouvre, onclick }) =>
     el("button", { type: "button", class: `ligne ${teinte}`, "data-cle": cle, "aria-haspopup": ouvre === true ? "dialog" : null, onclick },
@@ -137,12 +156,13 @@
   };
 
   const date = (texte, options) => {
-    const t = Logique.versDate(texte).toLocaleDateString("fr-FR", options);
+    // En français, le premier jour du mois s'écrit « 1er ».
+    const t = Logique.versDate(texte).toLocaleDateString("fr-FR", options).replace(/(^|\s)1(?=\s)/, (_, avant) => `${avant}1er`);
     return t.charAt(0).toUpperCase() + t.slice(1);
   };
 
   const SOMMEIL = [["Mal", 0], ["Moyen", 2], ["Bien", 4]];
   const HUMEURS = [["Difficile", 0], ["Bof", 1], ["Ça va", 2], ["Bien", 3], ["Très bien", 4]];
 
-  globalThis.Interface = { el, svg, icone, INITIALES, choixJours, choixVisages, caseACocher, idHasard, message, dialogue, ligne, feuille, date, SOMMEIL, HUMEURS };
+  globalThis.Interface = { el, svg, icone, INITIALES, choixJours, choixVisages, caseACocher, idHasard, message, dialogue, formulaire, ligne, feuille, date, SOMMEIL, HUMEURS };
 })();

@@ -150,3 +150,55 @@ test("contenu : recettes de départ complètes", () => {
   const sansRayon = aAcheter.filter((i) => L.rayon(i.nom, rayons) === "Autres").map((i) => i.nom);
   assert.deepEqual(sansRayon, []);
 });
+test("montants : lus en centimes, sans arrondi caché", () => {
+  assert.equal(L.lireMontant("12,50"), 1250);
+  assert.equal(L.lireMontant(" 1 234,5 € "), 123450);
+  assert.equal(L.lireMontant("1\u202f200"), 120000);
+  assert.equal(L.lireMontant("0.29"), 29);
+  assert.equal(L.lireMontant("1,1"), 110);
+  for (const faux of ["", "0", "-5", "abc", "1,234", "1.234,50", "12,", "9999999999"]) assert.equal(L.lireMontant(faux), null, faux);
+  const lu = (c) => L.texteMontant(c).replace(/\s/g, " ");
+  assert.equal(lu(123450), "1 234,50 €");
+  assert.equal(lu(60000), "600 €");
+  assert.equal(lu(29), "0,29 €");
+});
+test("mois de budget : suit le jour de paie, même le 31", () => {
+  assert.deepEqual(L.periodeBudget("2026-12-28", 28), { debut: "2026-12-28", fin: "2027-01-28" });
+  assert.deepEqual(L.periodeBudget("2026-12-27", 28), { debut: "2026-11-28", fin: "2026-12-28" });
+  assert.deepEqual(L.periodeBudget("2027-02-27", 31), { debut: "2027-01-31", fin: "2027-02-28" });
+  assert.deepEqual(L.periodeBudget("2027-02-28", 31), { debut: "2027-02-28", fin: "2027-03-31" });
+  assert.deepEqual(L.periodeBudget("2026-12-28", 1, -1), { debut: "2026-11-01", fin: "2026-12-01" });
+});
+test("reste à dépenser : revenus, charges, épargne, versements et retraits", () => {
+  const base = { lignes: [{ type: "revenu", montant: 200000 }, { type: "charge", montant: 90000 }], epargne: 10000, versements: [],
+    depenses: [{ date: "2026-12-28", montant: 5000 }, { date: "2026-12-27", montant: 99900 }] };
+  const periode = { debut: "2026-12-28", fin: "2027-01-28" };
+  const reste = (v = []) => L.bilanBudget({ ...base, versements: v }, periode).reste;
+  const v = (montant, date = "2026-12-29") => ({ date, montant });
+  assert.equal(reste(), 95000);
+  assert.equal(reste([v(6000)]), 95000); // déjà compté dans l'épargne prévue
+  assert.equal(reste([v(15000)]), 90000); // 50 € de plus que prévu
+  assert.equal(reste([v(-3000)]), 98000); // un retrait revient dans le budget
+  assert.equal(reste([v(50000, "2026-12-01")]), 95000);
+  assert.equal(L.bilanBudget(base, periode).depense, 5000);
+  assert.equal(L.parJour(95000, 31), 3000);
+  assert.equal(L.parJour(500, 31), 16);
+  assert.equal(L.parJour(-500, 31), 0);
+});
+test("catégories : totaux du plus grand au plus petit", () => {
+  assert.deepEqual(L.parCategorie([{ categorie: "a", montant: 100 }, { categorie: "b", montant: 300 }, { categorie: "a", montant: 50 }]),
+    [{ categorie: "b", montant: 300 }, { categorie: "a", montant: 150 }]);
+});
+test("export : finances vérifiées", () => {
+  const essai = (donnees) => L.lireExport(JSON.stringify(L.creerExport(donnees, "x")));
+  const bon = {
+    reglages: { budget: { jourPaie: 28, epargne: 10000 } }, budget: { a: { type: "revenu", nom: "Salaire", montant: 200000 } },
+    depenses: { b: { date: "2026-12-28", montant: 1250, categorie: "courses" } },
+    projets: { c: { nom: "Vacances", but: 80000 } }, versements: { d: { projet: "c", date: "2026-12-28", montant: -500 } } };
+  assert.deepEqual(essai(bon), bon);
+  assert.throws(() => essai({ reglages: { budget: { jourPaie: 32 } } }));
+  assert.throws(() => essai({ budget: { a: { type: "autre", nom: "x", montant: 1 } } }));
+  assert.throws(() => essai({ depenses: { b: { date: "2026-12-28", montant: 12.5, categorie: "courses" } } }));
+  assert.throws(() => essai({ projets: { c: { nom: "x", but: 0 } } }));
+  assert.throws(() => essai({ versements: { d: { projet: "c", date: "2026-12-28", montant: 0 } } }));
+});

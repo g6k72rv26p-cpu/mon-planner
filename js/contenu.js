@@ -87,4 +87,10 @@ globalThis.Contenu = {
     ["Pain", ["pain", "pain de mie", "baguette", "tortilla", "wrap", "brioche"]],
     ["Surgelés", ["surgelé", "surgelée", "glace"]],
   ],
+
+  // Catégories de dépenses. Le premier mot de chaque ligne est enregistré : change seulement le second.
+  categories: [
+    ["courses", "Courses"], ["sorties", "Restaurants et sorties"], ["transport", "Transport"], ["maison", "Maison"], ["sante", "Santé"],
+    ["loisirs", "Loisirs"], ["vetements", "Vêtements"], ["cadeaux", "Cadeaux"], ["autre", "Autre"],
+  ],
 };

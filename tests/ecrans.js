@@ -224,6 +224,98 @@ const sortie = process.argv[2];
     await p.getByRole("button", { name: "Annuler" }).click();
     await p.getByRole("button", { name: /^Purée maison/ }).waitFor();
     await verifierLargeur("recettes");
+
+    // Finances : budget, dépenses, catégories, épargne
+    await onglet("Finances").click();
+    await p.getByRole("heading", { name: "Finances", exact: true, level: 1 }).waitFor();
+    await p.getByText("Du 1er décembre au 31 décembre").waitFor();
+    await verifierLargeur("finances-vide");
+    const enregistrer = () => p.getByRole("button", { name: "Enregistrer" }).click();
+    const somme = (texte) => p.locator(".somme").getByText(texte, { exact: true }).waitFor();
+    await p.locator('[data-cle="budget-paie"]').click();
+    await p.getByLabel("Ton mois de budget commence").selectOption("28");
+    await enregistrer();
+    await p.getByText("Du 28 décembre au 27 janvier").waitFor();
+    await p.getByRole("button", { name: "Ajouter mes revenus" }).click();
+    const ajouterLigne = async (bouton, nom, montant) => {
+      await p.getByRole("button", { name: bouton }).click();
+      await p.getByLabel("Nom").fill(nom);
+      await p.getByLabel("Montant par mois").fill(montant);
+      await p.keyboard.press("Enter");
+      await p.getByRole("button", { name: new RegExp(`^${nom}`) }).waitFor();
+    };
+    await ajouterLigne("Ajouter un revenu", "Salaire", "1 800");
+    await terminer();
+    await p.locator('[data-cle="budget-charge"]').click();
+    await ajouterLigne("Ajouter une charge", "Loyer", "650");
+    await ajouterLigne("Ajouter une charge", "Téléphone", "19,99");
+    await verifierLargeur("charges");
+    await terminer();
+    await p.locator('[data-cle="budget-epargne"]').click();
+    await p.getByLabel("Montant par mois").fill("100");
+    await enregistrer();
+    await somme("1 030,01 €");
+    await p.getByText("Environ 33 € par jour pendant 31 jours.").waitFor();
+    const depenser = async (montant, categorie, jour) => {
+      await p.getByRole("button", { name: "Noter une dépense" }).click();
+      await p.getByLabel("Montant en euros").fill(montant);
+      await p.getByRole("button", { name: categorie, exact: true }).click();
+      if (jour) await p.getByLabel("Jour", { exact: true }).fill(jour);
+      await enregistrer();
+      await p.getByText("Dépense notée.").waitFor();
+    };
+    await p.getByRole("button", { name: "Noter une dépense" }).click();
+    await p.getByLabel("Montant en euros").fill("12,345");
+    await enregistrer();
+    await p.getByText("Indique un montant comme 12,50.").waitFor();
+    await p.waitForTimeout(400);
+    await verifierLargeur("noter-depense");
+    await p.getByRole("button", { name: "Annuler" }).last().click();
+    await depenser("42,30", "Courses");
+    await depenser("18", "Transport");
+    await depenser("7,70", "Courses");
+    await depenser("25", "Loisirs", "2026-12-20"); // mois de budget précédent
+    await somme("962,01 €");
+    assert.deepEqual(await p.locator('[data-cle^="categorie-"] .nom').allTextContents(), ["Courses", "Transport"]);
+    await p.locator('[data-cle="categorie-courses"]').filter({ hasText: "50" }).click();
+    assert.equal(await p.locator("dialog .ligne").count(), 2);
+    await p.locator("dialog .ligne", { hasText: "7,70" }).click();
+    await p.getByRole("button", { name: "Supprimer" }).click();
+    await somme("969,71 €");
+    await p.getByRole("button", { name: "Annuler" }).click();
+    await somme("962,01 €");
+    await p.getByRole("button", { name: "Mois de budget précédent" }).click();
+    await somme("25 €");
+    await p.getByRole("button", { name: "Mois de budget suivant" }).click();
+    // Un versement déjà prévu ne change pas le reste ; au-delà, si.
+    await p.getByRole("button", { name: "Ajouter un projet" }).click();
+    await p.getByLabel("Nom").fill("Vacances");
+    await p.getByLabel("But en euros").fill("800");
+    await enregistrer();
+    await p.getByRole("button", { name: /^Vacances/ }).click();
+    const mouvement = async (bouton, montant) => {
+      await p.getByRole("button", { name: bouton, exact: true }).click();
+      await p.getByLabel("Montant en euros").fill(montant);
+      await enregistrer();
+    };
+    await mouvement("Mettre de côté", "100");
+    await somme("962,01 €");
+    await mouvement("Mettre de côté", "20");
+    await somme("942,01 €");
+    await mouvement("Retirer", "500");
+    await p.getByText("Ce projet contient 120 €.").waitFor();
+    await p.getByLabel("Montant en euros").fill("30");
+    await enregistrer();
+    await somme("972,01 €");
+    await p.getByText("Encore 710 €.").waitFor();
+    await verifierLargeur("projet");
+    await p.getByRole("button", { name: "Modifier le projet" }).click();
+    await p.getByRole("button", { name: "Supprimer" }).click();
+    await somme("962,01 €");
+    await p.getByRole("button", { name: "Annuler" }).click();
+    await somme("972,01 €");
+    await p.getByRole("button", { name: /^Vacances.*90 € sur 800 €/ }).waitFor();
+    await verifierLargeur("finances");
     await onglet("Aujourd'hui").click();
 
     // Export, effacement, import : identique
@@ -243,7 +335,7 @@ const sortie = process.argv[2];
     assert.deepEqual(await p.evaluate(() => Donnees.toutLire()), avant);
 
     // Texte doublé : rien ne déborde, et les cibles tactiles restent assez grandes
-    for (const ecran of ["Repas", "Sport", "Aujourd'hui", "Habitudes"]) {
+    for (const ecran of ["Finances", "Repas", "Sport", "Aujourd'hui", "Habitudes"]) {
       await (ecran === "Habitudes" ? p.getByRole("link", { name: "Suivi" }) : onglet(ecran)).click();
       await p.getByRole("heading", { name: ecran, exact: true, level: 1 }).waitFor();
       const petites = await p.evaluate(() => [...document.querySelectorAll("button, a")]
@@ -268,7 +360,7 @@ const sortie = process.argv[2];
         let min = 1, max = 0;
         for (let i = 0; i < px.length; i += 4 * 7) { const l = lum(px[i], px[i + 1], px[i + 2]); min = Math.min(min, l); max = Math.max(max, l); }
         document.getElementById("ecran").hidden = document.getElementById("onglets").hidden = document.getElementById("message").hidden = false;
-        return Object.fromEntries(["--texte", "--discret", "--sauge", "--bleu", "--or"].map((nom) => {
+        return Object.fromEntries(["--texte", "--discret", "--sauge", "--bleu", "--or", "--canard"].map((nom) => {
           g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(nom); g.fillRect(0, 0, 1, 1);
           const t = lum(...g.getImageData(0, 0, 1, 1).data);
           return [nom, Math.min(...[min, max].map((f) => (Math.max(t, f) + 0.05) / (Math.min(t, f) + 0.05)))];
