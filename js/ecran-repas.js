@@ -94,7 +94,7 @@
     // Un nouveau plat remplace tout : ses ingrédients ne sont pas encore pris.
     const prevoir = (champs) => {
       d.close();
-      Donnees.modifier("repas", id, { date, moment, personnes: actuel?.personnes ?? PERSONNES, recette: null, achetes: null, ...champs });
+      Donnees.modifier("repas", id, { date, moment, personnes: actuel?.personnes ?? PERSONNES, recette: null, achetes: null, cuisine: null, ...champs });
     };
     const autre = el("input", { type: "text", maxlength: 80, placeholder: "Restes, restaurant…", "data-cle": "autre", value: actuel && !actuel.recette ? actuel.nom : "" });
     const valider = () => { if (autre.value.trim()) prevoir({ nom: autre.value.trim() }); };
@@ -108,6 +108,13 @@
     ].filter(Boolean), `repas-${id}`);
   };
 
+  const caseCuisine = (id, m, texte) => caseACocher({
+    cle: `cuisine-${id}`, texte, cochee: m.cuisine === true, basculer: (oui) => Donnees.modifier("repas", id, { cuisine: oui ? true : null }),
+  });
+  // Pour l'écran Jour : les plats prévus ce jour-là, à cocher une fois cuisinés.
+  const aCuisiner = (date) => Logique.MOMENTS.map((moment) => [`${date}-${moment}`, Donnees.lire("repas", `${date}-${moment}`)])
+    .filter(([, m]) => m?.recette).map(([id, m]) => caseCuisine(id, m, `${MOMENTS[m.moment]}, cuisiner : ${m.nom}`));
+
   const ouvrirRepas = (date, moment, titre) => {
     const id = `${date}-${moment}`;
     const repas = Donnees.lire("repas", id);
@@ -118,11 +125,12 @@
       return r ? [
         el("p", { class: "discret" }, titre),
         // Changer les quantités remet les ingrédients dans la liste de courses.
+        date <= Logique.versTexte(new Date()) && el("div", { class: "groupe interieur" }, caseCuisine(id, m, "Je l'ai cuisiné")),
         ...contenuRecette(r, m.personnes, (v) => Donnees.modifier("repas", id, { personnes: v, achetes: null })),
         el("div", { class: "boutons" },
           el("button", { type: "button", class: "bouton second", onclick: () => { d.close(); choisirPlat(date, moment, titre); } }, "Changer de plat"),
           el("button", { type: "button", class: "lien", onclick: () => { d.close(); retirer(id); } }, "Retirer")),
-      ] : [];
+      ].filter(Boolean) : [];
     }, `repas-${id}`);
   };
 
@@ -220,5 +228,5 @@
   // Toucher l'onglet ramène à la semaine en cours.
   const revenir = () => { vue = "semaine"; decalage = 0; };
 
-  globalThis.EcranRepas = { afficher, revenir };
+  globalThis.EcranRepas = { afficher, aCuisiner, revenir };
 })();

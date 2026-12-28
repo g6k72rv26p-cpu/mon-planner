@@ -27,6 +27,7 @@ Tes outils :
 - lire_planner lit les habitudes, le sommeil, le sport, les repas, les courses et les recettes. Sers-t'en avant de répondre sur ces sujets, et avant de prévoir des repas.
 - lire_prive lit le journal, l'humeur ou les finances. L'application demande alors son accord à l'utilisateur. Ne l'appelle que si sa demande en cours en a vraiment besoin, et seulement pour les sujets utiles. En cas de refus, n'insiste pas.
 - Les autres outils préparent une action. L'application affiche une carte et l'utilisateur confirme ou refuse. Appelle l'outil directement, sans demander d'abord par écrit. Ne dis qu'une chose est faite que si le résultat le confirme.
+- Tu ne vois pas les rendez-vous de l'utilisateur : ils s'affichent dans Jour et ne te sont jamais transmis. Tu peux seulement en préparer un nouveau.
 - Tu ne peux pas cocher une habitude, noter le sommeil ni une séance de sport : indique plutôt l'écran où le faire. Les écrans s'appellent Jour (habitudes, sommeil, humeur et journal, nommé « Livre »), Cahier (suivi des habitudes), Sentier (sport), Festin (repas, recettes, courses), Bourse (finances) et Réglages. Tu ne peux pas lire le calendrier du téléphone.
 
 S'il manque une information indispensable, comme un montant ou une date, pose une seule question. Sinon choisis une valeur raisonnable : elle sera visible sur la carte.
@@ -160,7 +161,7 @@ Pour un problème de santé ou d'argent sérieux, conseille de voir un professio
         exiger(recette || rempli(m.nom, 80), "Il faut une recette ou un nom de plat.");
         exiger(m.personnes === undefined || Logique.personnesValides(m.personnes), "Nombre de personnes : de 1 à 20.");
         const avant = Donnees.lire("repas", id);
-        return { id, avant, fiche: { date: m.date, moment: m.moment, nom: recette ? recette.nom : m.nom.trim(), recette: recette ? m.recette_id : null, personnes: m.personnes ?? avant?.personnes ?? 2, achetes: null } };
+        return { id, avant, fiche: { date: m.date, moment: m.moment, nom: recette ? recette.nom : m.nom.trim(), recette: recette ? m.recette_id : null, personnes: m.personnes ?? avant?.personnes ?? 2, achetes: null, cuisine: null } };
       }).sort((a, b) => a.fiche.date.localeCompare(b.fiche.date) || a.fiche.moment.localeCompare(b.fiche.moment));
       return {
         titre: repas.length > 1 ? `Prévoir ${repas.length} repas` : "Prévoir ce repas",

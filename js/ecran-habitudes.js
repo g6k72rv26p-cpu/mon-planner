@@ -26,17 +26,20 @@
   const editer = (h, habitudes) => {
     const nom = el("input", { type: "text", maxlength: 80, value: h?.nom ?? "", placeholder: "Une toute petite habitude" });
     const jours = choixJours(h?.jours ?? [1, 2, 3, 4, 5, 6, 7]);
+    const actuelle = h ? Jeu.competenceHabitude(h) : "volonte";
+    const competence = el("select", {}, ContenuJeu.competences.map((c) => el("option", { value: c.id, selected: c.id === actuelle }, `${c.emoji} ${c.nom}`)));
     const erreur = el("p", { class: "discret", role: "alert" });
     const contenu = el("div", { class: "formulaire" },
       el("label", {}, "Nom", nom),
       jours.element,
+      el("label", {}, "Compétence qui progresse", competence),
       erreur);
     const enregistrer = () => {
       const texte = nom.value.trim();
       if (!texte) { erreur.textContent = "Donne un petit nom à cette habitude."; nom.focus(); return; }
       if (!jours.valeur().length) { erreur.textContent = "Choisis au moins un jour."; return; }
       const id = h?.id ?? idHasard();
-      const champs = { nom: texte, jours: jours.valeur() };
+      const champs = { nom: texte, jours: jours.valeur(), competence: competence.value };
       if (!h) champs.ordre = Math.max(-1, ...habitudes.map((x) => x.ordre ?? 0)) + 1;
       d.close();
       Donnees.modifier("habitudes", id, champs);
@@ -95,11 +98,11 @@
         : el("p", { class: "discret" }, "Tes nuits et tes notes du mois apparaîtront ici."));
   };
 
-  const afficher = ({ mois, aujourdhui, allerAuMois, allerAuJour }) => {
+  const afficher = ({ mois, aujourdhui, jeu, allerAuMois, allerAuJour }) => {
     const habitudes = Logique.trier(Donnees.lister("habitudes"));
     const fiches = Object.fromEntries(Donnees.lister("jours").filter((j) => j.id.startsWith(mois + "-")).map((j) => [j.id, j]));
     const montrees = habitudes.filter((h) => !h.masquee || Logique.nombreDeFois(Object.values(fiches), h.id));
-    const reussies = Object.values(fiches).filter(Logique.journeeReussie).length;
+    const reussies = [...jeu.reussies].filter((d) => d.startsWith(mois + "-")).length;
     return [
       el("a", { class: "lien retour", href: "#aujourdhui", "data-cle": "retour" }, icone("gauche"), "Jour"),
       el("header", { class: "entete" },

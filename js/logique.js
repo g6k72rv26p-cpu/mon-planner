@@ -238,13 +238,14 @@
     typeof h.nom === "string" && h.nom.trim() !== "" && Array.isArray(h.jours) &&
     h.jours.every((j) => Number.isInteger(j) && j >= 1 && j <= 7);
   const sportValide = (s) => typeof s.nom === "string" && s.nom.trim() !== "" && TYPES_SPORT.includes(s.type) && dureeValide(s.duree);
+  const COMPETENCES = ["endurance", "force", "festin", "repos", "volonte", "sagesse"];
   const programmeValide = (p) => sportValide(p) && habitudeValide(p);
   const texteRempli = (t) => typeof t === "string" && t.trim() !== "";
   const personnesValides = (n) => Number.isInteger(n) && n >= 1 && n <= 20;
   const recetteValide = (r) => texteRempli(r.nom) && dureeValide(r.duree) && personnesValides(r.personnes) &&
     [r.ingredients, r.etapes].every((l) => Array.isArray(l) && l.every(texteRempli));
   const repasValide = (m, id) => dateValide(m.date) && MOMENTS.includes(m.moment) && id === `${m.date}-${m.moment}` &&
-    texteRempli(m.nom) && personnesValides(m.personnes) && absentOu(m.recette, texteRempli) && absentOu(m.achetes, estObjet);
+    texteRempli(m.nom) && personnesValides(m.personnes) && absentOu(m.recette, texteRempli) && absentOu(m.achetes, estObjet) && absentOu(m.cuisine, (c) => c === true);
   const montantValide = (m) => Number.isInteger(m) && m >= 1 && m <= MONTANT_MAX;
   const FINANCES = {
     budget: (l) => ["revenu", "charge"].includes(l.type) && texteRempli(l.nom) && montantValide(l.montant),
@@ -260,7 +261,7 @@
   const jourValide = (j) =>
     absentOu(j.habitudes, estObjet) &&
     absentOu(j.journal, (v) => typeof v === "string") &&
-    absentOu(j.humeur, niveau(5)) &&
+    absentOu(j.humeur, niveau(5)) && absentOu(j.gue, dateValide) &&
     absentOu(j.sommeil, (s) => estObjet(s) && absentOu(s.coucher, heureValide) &&
       absentOu(s.lever, heureValide) && absentOu(s.ressenti, niveau(3))) &&
     absentOu(j.mauvaisJour, (m) => estObjet(m) && typeof m.action === "string");
@@ -281,7 +282,8 @@
       }
       for (const [id, fiche] of Object.entries(fiches)) {
         const correct = idValide(id) && estObjet(fiche) &&
-          (collection !== "habitudes" || habitudeValide(fiche)) &&
+          (collection !== "habitudes" || (habitudeValide(fiche) && absentOu(fiche.competence, (c) => COMPETENCES.includes(c)))) &&
+          (collection !== "reglages" || id !== "jeu" || (dateValide(fiche.depart) && Number.isInteger(fiche.graine))) &&
           (collection !== "programme" || programmeValide(fiche)) &&
           (collection !== "recettes" || recetteValide(fiche)) &&
           (collection !== "repas" || repasValide(fiche, id)) &&

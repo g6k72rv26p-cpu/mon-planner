@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#f1e3c0" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0e1528" media="(prefers-color-scheme: dark)">
   <meta name="robots" content="noindex">
-  <!-- La page ne peut envoyer de données qu'à l'API de Jarvis. -->
-  <meta http-equiv="Content-Security-Policy" content="connect-src https://generativelanguage.googleapis.com https://api.anthropic.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <!-- La page ne peut joindre que les API de Jarvis et le relais du calendrier. -->
+  <meta http-equiv="Content-Security-Policy" content="connect-src https://*.workers.dev https://generativelanguage.googleapis.com https://api.anthropic.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Mon planner</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -26,14 +26,20 @@
 
   <script src="js/contenu.js"></script>
   <script src="js/logique.js"></script>
+  <script src="js/contenu-jeu.js"></script>
+  <script src="js/jeu.js"></script>
   <script src="js/donnees.js"></script>
   <script src="js/interface.js"></script>
+  <script src="bibliotheque/ical.js"></script>
+  <script src="js/agenda.js"></script>
+  <script src="js/avatar.js"></script>
   <script src="js/carte-voyage.js"></script>
   <script src="js/ecran-sport.js"></script>
   <script src="js/ecran-repas.js"></script>
   <script src="js/ecran-finances.js"></script>
   <script src="js/ecran-aujourdhui.js"></script>
   <script src="js/ecran-habitudes.js"></script>
+  <script src="js/ecran-heros.js"></script>
   <script src="js/jarvis.js"></script>
   <script src="js/ecran-jarvis.js"></script>
   <script src="js/ecran-reglages.js"></script>

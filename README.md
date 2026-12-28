@@ -19,11 +19,19 @@ Application publiée par GitHub Pages depuis la branche `main` : https://g6k72rv
 Une modification de `main` est en ligne une ou deux minutes plus tard. `sw.js` permet l'ouverture hors connexion.
 Le code est public, tes données non : elles restent dans le navigateur de chaque appareil.
 
+## Le jeu
+`js/contenu-jeu.js` : XP, rangs, équipement, défis et histoire (textes et chiffres à modifier). `js/jeu.js` : règles, `js/ecran-heros.js` : écran Héros, `js/avatar.js` : dessin.
+Rien n'est enregistré à part : tout se recalcule depuis les journées notées. Seuls le jour de départ et le tirage des défis sont gardés.
+
+## Calendrier iCloud
+Lecture seule, par un petit relais Cloudflare : voir `relais/LISEZMOI.md`. `js/agenda.js` lit les rendez-vous, avec `bibliotheque/ical.js`
+(ical.js 2.2.1, licence MPL 2.0 jointe, fichier non modifié). Les rendez-vous ne vont ni dans l'export, ni vers Jarvis.
+
 ## Jarvis
 `js/jarvis.js` parle à l'API Gemini ou Claude, selon la clé (consigne, outils, règles d'accord, modèles proposés), `js/ecran-jarvis.js` affiche la conversation.
 La clé se colle dans Réglages. Elle reste dans le navigateur : ne l'écris jamais dans un fichier de ce dossier.
 
 ## Tests
-`node --test tests/logique.test.js` puis `node tests/ecrans.js` et `node tests/hors-ligne.js` (demandent Playwright).
+`node --test tests/*.test.js` puis `node tests/ecrans.js` et `node tests/hors-ligne.js` (demandent Playwright).
 
 Ne mets jamais dans ce dossier un export de tes données ni un mot de passe.

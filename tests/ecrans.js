@@ -527,6 +527,75 @@ const sortie = process.argv[2];
     }
     await p.emulateMedia({ colorScheme: "light" });
 
+    // Héros : le jeu lit ce qui est déjà noté
+    await onglet("Héros").click();
+    await p.getByRole("heading", { name: "Défis de la semaine" }).waitFor();
+    assert.equal(await p.getByText(/^(Endurance|Force|Festin|Repos|Volonté|Sagesse), niveau \d+$/).count() >= 6, true);
+    await p.getByRole("button", { name: /^Prévoir un jour de repos/ }).click();
+    await p.getByRole("button", { name: "Enregistrer" }).click();
+    await p.getByRole("button", { name: /^Mardi 29 décembre Annuler|^Mardi 29 décembre/ }).waitFor();
+    await p.getByRole("button", { name: /^Prévoir un jour de repos/ }).click();
+    await p.getByRole("button", { name: "Enregistrer" }).click();
+    await p.getByText("Tu as déjà un Gué cette semaine-là.").waitFor();
+    await p.getByRole("button", { name: "Annuler", exact: true }).click();
+    await p.locator('[data-cle="gue-2026-12-29"]').click();
+    assert.equal(await p.locator('[data-cle="gue-2026-12-29"]').count(), 0);
+    await p.getByRole("button", { name: "Comment ça marche" }).click();
+    await verifierLargeur("regles");
+    await terminer();
+    await verifierLargeur("heros");
+
+    // Un plat cuisiné et un défi relevé font avancer ; la compétence d'une habitude se choisit
+    await onglet("Jour").click();
+    await p.evaluate(() => Donnees.modifier("repas", "2026-12-28-soir", { date: "2026-12-28", moment: "soir", personnes: 2, nom: "Gnocchis", recette: "gnocchis", cuisine: null }));
+    const xpFestin = () => p.evaluate(() => Jeu.calculer({ ...Object.fromEntries(["habitudes", "jours", "seances", "repas"].map((c) => [c, Donnees.lister(c)])), jeu: Donnees.lire("reglages", "jeu") }, "2026-12-28").competences.festin.xp);
+    const xpAvant = await xpFestin();
+    await p.getByRole("checkbox", { name: "Soir, cuisiner : Gnocchis" }).click();
+    assert.ok(await xpFestin() >= xpAvant + 10);
+
+    // Calendrier : relié depuis Réglages, affiché dans Jour, jamais transmis à Jarvis
+    let statut = 200;
+    const demandesAgenda = [];
+    await p.route("https://agenda.moi.workers.dev/**", (route) => {
+      demandesAgenda.push(route.request().headers());
+      return route.fulfill({ status: statut, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization" }, contentType: "application/json", body: JSON.stringify({ manquants: 0, calendriers: [
+        ["BEGIN:VCALENDAR", "VERSION:2.0", "X-WR-CALNAME:Perso", "BEGIN:VEVENT", "UID:1", "DTSTART:20261228T133000Z", "DTEND:20261228T143000Z", "SUMMARY:Dentiste <b>x</b>", "LOCATION:12 rue des Lilas", "END:VEVENT",
+          "BEGIN:VEVENT", "UID:2", "DTSTART;VALUE=DATE:20261230", "SUMMARY:Garage", "END:VEVENT", "END:VCALENDAR"].join("\r\n")] }) });
+    });
+    await p.getByRole("button", { name: /^Relier mon calendrier/ }).click();
+    await p.getByLabel("Adresse du relais").fill("https://pirate.com");
+    await p.getByRole("button", { name: "Créer un code" }).click();
+    assert.equal((await p.getByLabel("Code d'accès").inputValue()).length, 40);
+    await p.getByRole("button", { name: "Relier", exact: true }).click();
+    await p.getByText("L'adresse du relais commence par").waitFor();
+    await verifierLargeur("calendrier-reglages");
+    await p.getByLabel("Adresse du relais").fill("https://agenda.moi.workers.dev/");
+    await p.getByRole("button", { name: "Relier", exact: true }).click();
+    await p.getByText("Calendrier à jour.").waitFor();
+    assert.match(demandesAgenda[0].authorization, /^Bearer [0-9a-f]{40}$/);
+    await onglet("Jour").click();
+    await p.getByRole("button", { name: /Dentiste <b>x<\/b>.*14:30/ }).click();
+    await p.getByText("Lundi 28 décembre, de 14:30 à 15:30").waitFor();
+    await terminer();
+    await p.getByRole("button", { name: "Les 30 prochains jours" }).click();
+    await p.getByRole("button", { name: /Garage.*Journée/ }).waitFor();
+    await verifierLargeur("a-venir");
+    await terminer();
+    await verifierLargeur("jour-calendrier");
+    statut = 401;
+    await p.getByRole("button", { name: "Actualiser les rendez-vous" }).click();
+    await p.getByText("Le relais refuse ce code d'accès").waitFor();
+    await p.getByRole("button", { name: /Dentiste/ }).waitFor(); // l'ancienne copie reste
+    let envoye = "";
+    await p.route("https://generativelanguage.googleapis.com/**", (route) => { envoye += route.request().postData(); return route.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [{ text: "Je ne les vois pas." }] } }] }) }); });
+    await p.evaluate(async () => { Jarvis.garderCle("AIza" + "x".repeat(35)); await Jarvis.demander("Mes rendez-vous ?", { aujourdhui: "2026-12-28", dire() {}, demander() {}, montrer() {}, signal: new AbortController().signal }); Jarvis.oublierCle(); });
+    assert.ok(envoye.length > 100 && !/Dentiste|Lilas|Garage/.test(envoye));
+    assert.ok(!(await p.evaluate(() => JSON.stringify(Donnees.toutLire()))).match(/workers\.dev|Dentiste/));
+    await p.evaluate(() => { location.hash = "reglages"; });
+    await p.getByRole("button", { name: "Délier" }).click();
+    assert.equal(await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("agenda/")).length), 0);
+    await onglet("Jour").click();
+
     // Transparence réduite : plus de flou (le verre devient opaque)
     const cdp = await ctx.newCDPSession(p);
     const flou = () => p.evaluate(() => getComputedStyle(document.getElementById("onglets")).backdropFilter);
@@ -541,7 +610,7 @@ const sortie = process.argv[2];
     await p.clock.setFixedTime(new Date("2026-12-29T00:01:00+01:00"));
     await p.clock.runFor(31000);
     await p.getByText("Mardi 29 décembre").waitFor();
-    assert.equal(await p.getByRole("checkbox").count(), 4);
+    assert.equal(await p.getByRole("checkbox").and(p.locator('[data-cle^="habitude-"]')).count(), 4);
     assert.equal(await coche(eau()), false);
 
     if (sortie) { await p.emulateMedia({ colorScheme: "dark" }); await p.screenshot({ path: `${sortie}/${largeur}-sombre.png` }); await ouvrir("Livre"); await p.waitForTimeout(500); await p.screenshot({ path: `${sortie}/${largeur}-sombre-journal.png` }); }

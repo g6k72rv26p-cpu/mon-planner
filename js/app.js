@@ -4,8 +4,8 @@
   // Un module n'apparaît ici que lorsqu'il fonctionne (5 onglets au plus).
   // Le Cahier (habitudes) et les Réglages s'ouvrent depuis Jour.
   const ONGLETS = [["aujourdhui", "Jour", "jour"], ["sport", "Sentier", "sentier"], ["repas", "Festin", "festin"],
-    ["finances", "Bourse", "bourse"]];
-  const ECRANS = ["aujourdhui", "habitudes", "sport", "repas", "finances", "reglages"];
+    ["finances", "Bourse", "bourse"], ["heros", "Héros", "heros"]];
+  const ECRANS = ["aujourdhui", "habitudes", "sport", "repas", "finances", "heros", "reglages"];
   const maintenant = () => Logique.versTexte(new Date());
 
   let aujourdhui = maintenant();
@@ -20,18 +20,31 @@
   };
   const allerAuMois = (m) => { mois = m; dessiner(); };
 
+  // Annonce ce qui vient d'être gagné, après le message de l'action elle-même.
+  let connues = null;
+  const annoncer = (annonces) => {
+    const nouvelles = connues ? annonces.filter((a) => !connues.has(a)) : [];
+    connues = new Set(annonces);
+    // Beaucoup d'un coup : c'est un import, pas une victoire du moment.
+    if (nouvelles.length && nouvelles.length <= 4) setTimeout(() => message(nouvelles.join(" ")));
+  };
+
   const dessiner = () => {
     EcranAujourdhui.enregistrerJournal();
     const zone = document.getElementById("ecran");
     const ecran = ecranActuel();
     const cleActive = document.activeElement?.dataset?.cle;
 
+    const jeu = Jeu.calculer({ ...Object.fromEntries(["habitudes", "jours", "seances", "repas"].map((c) => [c, Donnees.lister(c)])), jeu: Donnees.lire("reglages", "jeu") }, aujourdhui);
+    annoncer(jeu.annonces);
+
     const contenu = {
-      aujourdhui: () => EcranAujourdhui.afficher({ date, aujourdhui, allerAuJour }),
-      habitudes: () => EcranHabitudes.afficher({ mois, aujourdhui, allerAuMois, allerAuJour }),
+      aujourdhui: () => EcranAujourdhui.afficher({ date, aujourdhui, jeu, allerAuJour }),
+      habitudes: () => EcranHabitudes.afficher({ mois, aujourdhui, jeu, allerAuMois, allerAuJour }),
       sport: () => EcranSport.afficher({ aujourdhui }),
       repas: () => EcranRepas.afficher({ aujourdhui }),
       finances: () => EcranFinances.afficher({ aujourdhui }),
+      heros: () => EcranHeros.afficher({ aujourdhui, jeu }),
       reglages: () => EcranReglages.afficher(),
     }[ecran]();
     zone.replaceChildren(...contenu);
@@ -83,6 +96,7 @@
   Donnees.premiereOuverture();
   Donnees.abonner(dessiner);
   dessiner();
+  Agenda.demarrer(() => EcranAujourdhui.redessinerRendezVous(aujourdhui));
 
   // En ligne seulement : ouverture hors connexion, et demande au navigateur de ne pas effacer les données.
   if (location.protocol.startsWith("http")) {

@@ -74,6 +74,41 @@
            el("div", { class: "boutons" }, el("button", { type: "button", class: "bouton", "data-cle": "garder-cle", onclick: enregistrer }, "Enregistrer la clé"))]);
   };
 
+  const calendrier = () => {
+    const relie = Agenda.relie();
+    const adresse = el("input", { type: "url", autocomplete: "off", spellcheck: "false", placeholder: "https://….workers.dev" });
+    const code = el("input", { type: "text", autocomplete: "off", spellcheck: "false", autocapitalize: "off" });
+    const erreur = el("p", { class: "erreur", role: "alert" });
+    [adresse, code].forEach((c) => c.addEventListener("input", () => { erreur.textContent = ""; }));
+    const actualiser = async () => {
+      message("Lecture du calendrier…");
+      await Agenda.actualiser(true);
+      message(Agenda.erreur() || "Calendrier à jour. Tes rendez-vous sont dans Jour.");
+    };
+    const relier = () => {
+      if (!Agenda.adresseValide(adresse.value)) { erreur.textContent = "L'adresse du relais commence par https:// et finit par workers.dev."; return; }
+      if (!Agenda.codeValide(code.value)) { erreur.textContent = "Le code fait au moins 20 lettres ou chiffres."; return; }
+      Agenda.relier(adresse.value, code.value);
+      Donnees.prevenir();
+      actualiser();
+    };
+    return el("section", { class: "carte colonne", id: "calendrier" },
+      el("h2", {}, "Calendrier iCloud"),
+      relie
+        ? [el("p", {}, "Ton calendrier est relié, en lecture seule. Il se met à jour à l'ouverture, puis toutes les 5 minutes."),
+           Agenda.erreur() && el("p", { class: "erreur" }, Agenda.erreur()),
+           el("div", { class: "boutons" },
+             el("button", { type: "button", class: "bouton second", "data-cle": "actualiser-calendrier", onclick: actualiser }, "Actualiser"),
+             el("button", { type: "button", class: "lien danger", "data-cle": "delier", onclick: () => { Agenda.oublier(); Donnees.prevenir(); message("Calendrier retiré de cet appareil."); } }, "Délier"))]
+        : [el("p", {}, "Apple ne laisse pas un site lire ton calendrier. Un petit relais gratuit, à toi, s'en charge."),
+           el("a", { class: "lien", href: "https://github.com/g6k72rv26p-cpu/mon-planner/blob/main/relais/LISEZMOI.md", target: "_blank", rel: "noopener" }, "Créer mon relais, pas à pas"),
+           el("label", {}, "Adresse du relais", adresse), el("label", {}, "Code d'accès", code), erreur,
+           el("div", { class: "boutons" },
+             el("button", { type: "button", class: "bouton", "data-cle": "relier-calendrier", onclick: relier }, "Relier"),
+             el("button", { type: "button", class: "bouton second", "data-cle": "creer-code", onclick: () => { code.value = [...crypto.getRandomValues(new Uint8Array(20))].map((o) => o.toString(16).padStart(2, "0")).join(""); code.select(); } }, "Créer un code"))],
+      el("p", { class: "discret" }, "Les rendez-vous restent sur cet appareil. Ils n'entrent pas dans l'export et Jarvis ne les voit jamais."));
+  };
+
   const afficher = () => {
     const champ = el("input", { type: "file", accept: ".json,application/json", hidden: true, id: "fichier-import", onchange: (e) => importer(e.target) });
     return [
@@ -84,7 +119,7 @@
         el("p", {}, "Pour l'instant, tout est enregistré dans ce navigateur, sur cet appareil. Vider les données du navigateur les effacerait : pense à l'export."),
         el("div", { class: "boutons" },
           el("button", { type: "button", class: "bouton", "data-cle": "exporter", onclick: exporter }, "Exporter"),
-          el("button", { type: "button", class: "bouton second", "data-cle": "importer", onclick: () => champ.click() }, "Importer"), champ)), jarvis()),
+          el("button", { type: "button", class: "bouton second", "data-cle": "importer", onclick: () => champ.click() }, "Importer"), champ)), calendrier(), jarvis()),
     ];
   };
 

@@ -13,7 +13,8 @@
     return e;
   };
 
-  const EMOJIS = { jour: "🏡", sentier: "🥾", festin: "🍲", bourse: "💰", reglages: "⚙️", jarvis: "🧙‍♂️", pluie: "🌧️", lune: "🌙", livre: "📕" };
+  const EMOJIS = { jour: "🏡", sentier: "🥾", festin: "🍲", bourse: "💰", reglages: "⚙️", jarvis: "🧙‍♂️", pluie: "🌧️", lune: "🌙", livre: "📕",
+    heros: "⚔️", calendrier: "🕰️", serie: "🔥", auberge: "🛏️", gue: "🌊", marmite: "🍳" };
   const emoji = (texte) => el("span", { class: "emoji", "aria-hidden": "true" }, texte);
 
   const TRACES = {
@@ -118,6 +119,11 @@
       valeur && el("span", { class: "valeur" }, valeur),
       ouvre && el("span", { class: "chevron" }, icone("droite")));
 
+  // Ligne d'avancée, à lire seulement : nom, précision, valeur et jauge.
+  const avancee = ({ ic, titre, detail, valeur, part }) => el("div", { class: "ligne categorie avancee" },
+    ic && emoji(ic), el("span", { class: "nom" }, titre, detail && el("span", { class: "detail" }, detail)), el("span", { class: "valeur" }, valeur),
+    el("span", { class: "jauge" }, el("span", { style: `width:${Math.round(Math.min(1, part) * 100)}%` })));
+
   // Feuille qui se redessine quand une donnée change. Tout s'enregistre au fur et à mesure.
   const feuille = (titre, teinte, construire, retour) => {
     const corps = el("div", { class: "formulaire" });
@@ -157,5 +163,5 @@
   const SOMMEIL = [["Mal", "😣"], ["Moyen", "😐"], ["Bien", "😊"]];
   const HUMEURS = [["Difficile", "😣"], ["Bof", "😕"], ["Ça va", "🙂"], ["Bien", "😊"], ["Très bien", "😄"]];
 
-  globalThis.Interface = { el, svg, icone, INITIALES, choixJours, choixVisages, caseACocher, idHasard, message, dialogue, formulaire, ligne, feuille, date, SOMMEIL, HUMEURS };
+  globalThis.Interface = { el, svg, icone, INITIALES, choixJours, choixVisages, caseACocher, idHasard, message, dialogue, formulaire, ligne, avancee, feuille, date, SOMMEIL, HUMEURS };
 })();

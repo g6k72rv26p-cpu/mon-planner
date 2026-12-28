@@ -1,7 +1,7 @@
 // Garde l'application sur l'appareil pour l'ouvrir hors ligne.
 // En ligne, la dernière version est toujours demandée d'abord : rien à changer ici quand on modifie un fichier.
 // Un nouveau fichier de l'application doit être ajouté à cette liste (les tests le vérifient).
-const CACHE = "mon-planner-1";
+const CACHE = "mon-planner-2";
 const ATTENTE = 3000; // connexion trop lente : au bout de 3 s, on ouvre la copie gardée
 let lentJusqua = 0; // on n'attend qu'une fois : les fichiers suivants viennent alors tout de suite de la copie
 const FICHIERS = [
@@ -9,6 +9,7 @@ const FICHIERS = [
   "icones/icone-180.png", "icones/icone-192.png", "icones/icone-512.png",
   "js/contenu.js", "js/logique.js", "js/donnees.js", "js/interface.js", "js/carte-voyage.js",
   "js/ecran-sport.js", "js/ecran-repas.js", "js/ecran-finances.js", "js/ecran-aujourdhui.js", "js/ecran-habitudes.js",
+  "js/contenu-jeu.js", "js/jeu.js", "bibliotheque/ical.js", "js/agenda.js", "js/avatar.js", "js/ecran-heros.js",
   "js/jarvis.js", "js/ecran-jarvis.js", "js/ecran-reglages.js", "js/app.js",
 ];
 

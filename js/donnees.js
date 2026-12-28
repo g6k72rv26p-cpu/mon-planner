@@ -81,6 +81,10 @@
       Contenu.recettesDeDepart.forEach(({ id, ...r }) => modifier("recettes", id, r, { silencieux: true }));
       modifier("reglages", "repas", { recettesCreees: true }, { silencieux: true });
     }
+    // Départ des défis et de l'histoire. Les niveaux, eux, comptent tout ce qui est déjà noté.
+    if (!lire("reglages", "jeu")) {
+      modifier("reglages", "jeu", { depart: Logique.versTexte(new Date()), graine: crypto.getRandomValues(new Uint32Array(1))[0] }, { silencieux: true });
+    }
   };
 
   // Un autre onglet du même navigateur a changé quelque chose.
