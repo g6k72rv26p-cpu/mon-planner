@@ -1,6 +1,6 @@
 // Grille du mois, sommeil et journal passés, gestion des habitudes.
 (() => {
-  const { el, icone, message, dialogue, INITIALES, choixJours, date: dateLisible, SOMMEIL, HUMEURS } = Interface;
+  const { el, icone, message, dialogue, INITIALES, choixJours, idHasard, date: dateLisible, SOMMEIL, HUMEURS } = Interface;
 
   const carteMois = (h, mois, fiches, aujourdhui) => {
     const dates = Logique.joursDuMois(mois);
@@ -35,7 +35,7 @@
       const texte = nom.value.trim();
       if (!texte) { erreur.textContent = "Donne un petit nom à cette habitude."; nom.focus(); return; }
       if (!jours.valeur().length) { erreur.textContent = "Choisis au moins un jour."; return; }
-      const id = h?.id ?? "h" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (o) => o.toString(16).padStart(2, "0")).join("");
+      const id = h?.id ?? idHasard();
       const champs = { nom: texte, jours: jours.valeur() };
       if (!h) champs.ordre = Math.max(-1, ...habitudes.map((x) => x.ordre ?? 0)) + 1;
       d.close();

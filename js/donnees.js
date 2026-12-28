@@ -77,6 +77,10 @@
       Contenu.programmeDeDepart.forEach(({ id, ...p }, i) => modifier("programme", id, { ...p, ordre: i }, { silencieux: true }));
       modifier("reglages", "sport", { programmeCree: true }, { silencieux: true });
     }
+    if (!lire("reglages", "repas")?.recettesCreees) {
+      Contenu.recettesDeDepart.forEach(({ id, ...r }) => modifier("recettes", id, r, { silencieux: true }));
+      modifier("reglages", "repas", { recettesCreees: true }, { silencieux: true });
+    }
   };
 
   // Un autre onglet du même navigateur a changé quelque chose.

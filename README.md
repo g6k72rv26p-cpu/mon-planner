@@ -5,7 +5,7 @@ ouvre `index.html` dans un navigateur.
 
 ## Où modifier quoi
 - `js/contenu.js` : habitudes et programme de sport de départ, petites actions des mauvais jours,
-  étapes et textes du voyage.
+  étapes et textes du voyage, recettes de départ et rayons des courses.
 - `css/style.css` : couleurs, tout en haut du fichier. L'effet de verre (classe `verre`) est réservé
   à ce qui flotte : barre d'onglets, boutons flottants, feuilles.
 - `js/ecran-*.js` : un fichier par écran. `js/carte-voyage.js` : dessin de la carte du module Sport.

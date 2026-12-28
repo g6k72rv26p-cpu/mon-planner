@@ -92,3 +92,61 @@ test("contenu : étapes du voyage dans l'ordre, programme valide", () => {
   etapes.forEach((e, i) => { assert.ok(e.nom && e.texte); if (i) assert.ok(e.minutes > etapes[i - 1].minutes); });
   assert.ok(programmeDeDepart.every((p) => L.TYPES_SPORT.includes(p.type)));
 });
+test("ingrédients : lus comme on les écrit", () => {
+  const lu = (t) => { const i = L.lireIngredient(t); return [i.quantite, i.unite, i.nom]; };
+  assert.deepEqual(lu("200 g de riz"), [200, "g", "riz"]);
+  assert.deepEqual(lu("1,5 kg de pommes"), [1500, "g", "pommes"]);
+  assert.deepEqual(lu("20 cl de crème"), [200, "ml", "crème"]);
+  assert.deepEqual(lu("1 l d'eau"), [1000, "ml", "eau"]);
+  assert.deepEqual(lu("2 c. à soupe d'huile d'olive"), [2, "c. à soupe", "huile d'olive"]);
+  assert.deepEqual(lu("1 cuillère à café de cumin"), [1, "c. à café", "cumin"]);
+  assert.deepEqual(lu("1/2 concombre"), [0.5, "", "concombre"]);
+  assert.deepEqual(lu("2 gousses d'ail"), [2, "", "gousses d'ail"]);
+  assert.deepEqual(lu("2 lardons"), [2, "", "lardons"]);
+  assert.deepEqual(lu("200g de farine"), [200, "g", "farine"]);
+  assert.deepEqual(lu("Sel et poivre"), [null, "", "Sel et poivre"]);
+  assert.deepEqual(lu("1/0 citron")[0], null);
+});
+test("quantités : affichage lisible, pièces entières pour les achats", () => {
+  assert.equal(L.texteQuantite(1500, "g"), "1,5 kg");
+  assert.equal(L.texteQuantite(333.3, "g"), "333 g");
+  assert.equal(L.texteQuantite(200, "ml"), "200 ml");
+  assert.equal(L.texteQuantite(1.5, ""), "1,5");
+  assert.equal(L.texteQuantite(1.5, "", true), "2");
+  assert.equal(L.texteQuantite(null, ""), "");
+});
+test("courses : additionne, adapte aux personnes, garde ce qui est pris", () => {
+  const recettes = [
+    { id: "a", nom: "A", personnes: 2, ingredients: ["200 g de riz", "1 oignon", "Sel"] },
+    { id: "b", nom: "B", personnes: 2, ingredients: ["100 g de riz", "2 oignons"] }];
+  const repas = [
+    { id: "1", recette: "a", personnes: 4 }, { id: "2", recette: "b", personnes: 2 }, { id: "3", nom: "Restes" }, { id: "4", recette: "supprimee", personnes: 2 }];
+  const court = (l) => l.map((x) => [x.nom, x.quantite, x.unite, x.repas.join()]);
+  assert.deepEqual(court(L.listeCourses(repas, recettes).aPrendre), [["riz", 500, "g", "1,2"], ["oignon", 4, "", "1,2"]]);
+  const cle = L.listeCourses(repas, recettes).aPrendre[0].cle;
+  repas[0].achetes = { [cle]: true };
+  const apres = L.listeCourses(repas, recettes);
+  assert.deepEqual(court(apres.aPrendre).find(([n]) => n === "riz"), ["riz", 100, "g", "2"]);
+  assert.deepEqual(court(apres.pris), [["riz", 400, "g", "1"]]);
+  assert.match(cle, /^[a-z0-9-]+$/);
+});
+test("export : recettes, repas et courses vérifiés", () => {
+  const essai = (donnees) => L.lireExport(JSON.stringify(L.creerExport(donnees, "x")));
+  const r = { nom: "Riz", duree: 15, personnes: 2, ingredients: ["200 g de riz"], etapes: ["Cuire."] };
+  const m = { date: "2026-12-28", moment: "soir", nom: "Riz", recette: "a", personnes: 2, achetes: { "riz-g": true } };
+  const bon = { recettes: { a: r }, repas: { "2026-12-28-soir": m }, courses: { c: { nom: "Pain", pris: true } } };
+  assert.deepEqual(essai(bon), bon);
+  assert.throws(() => essai({ recettes: { a: { ...r, ingredients: [3] } } }));
+  assert.throws(() => essai({ recettes: { a: { ...r, personnes: 0 } } }));
+  assert.throws(() => essai({ repas: { "2026-12-29-soir": m } }));
+  assert.throws(() => essai({ repas: { "2026-12-28-soir": { ...m, moment: "gouter" } } }));
+  assert.throws(() => essai({ courses: { c: {} } }));
+});
+test("contenu : recettes de départ complètes", () => {
+  const { recettesDeDepart, rayons } = globalThis.Contenu;
+  assert.equal(new Set(recettesDeDepart.map((r) => r.id)).size, recettesDeDepart.length);
+  L.lireExport(JSON.stringify(L.creerExport({ recettes: Object.fromEntries(recettesDeDepart.map(({ id, ...r }) => [id, r])) }, "x")));
+  const aAcheter = recettesDeDepart.flatMap((r) => r.ingredients).map(L.lireIngredient).filter((i) => i.quantite !== null);
+  const sansRayon = aAcheter.filter((i) => L.rayon(i.nom, rayons) === "Autres").map((i) => i.nom);
+  assert.deepEqual(sansRayon, []);
+});

@@ -19,6 +19,7 @@
     reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     lune: '<path d="M20 14.5A8.500 8.500 0 1 1 9.500 4a6.800 6.800 0 0 0 10.500 10.500Z"/>',
     sport: '<path d="M3 9.500v5M6.500 6.500v11M17.500 6.500v11M21 9.500v5M6.500 12h11"/>',
+    repas: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2.500 0-3-2-3-5s1.200-6 3-6z"/>',
     crayon: '<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19 4 20ZM13 20h7"/>',
     gauche: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
     droite: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
@@ -50,11 +51,13 @@
           onclick: () => choisir(valeur === i + 1 ? null : i + 1),
         }, visage(bouche), el("span", {}, texte))));
 
-  const caseACocher = ({ cle, texte, cochee, basculer }) =>
+  const caseACocher = ({ cle, texte, cochee, valeur, basculer }) =>
     el("button", {
       type: "button", class: "coche", role: "checkbox", "data-cle": cle,
       "aria-checked": String(cochee), onclick: () => basculer(!cochee),
-    }, el("span", { class: "rond" }, icone("coche")), el("span", { class: "nom" }, texte));
+    }, el("span", { class: "rond" }, icone("coche")), el("span", { class: "nom" }, texte), valeur && el("span", { class: "valeur" }, valeur));
+
+  const idHasard = () => "i" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (o) => o.toString(16).padStart(2, "0")).join("");
 
   // Sept boutons ronds, du lundi au dimanche.
   const INITIALES = ["L", "M", "M", "J", "V", "S", "D"];
@@ -89,6 +92,8 @@
     const d = el("dialog", { class: teinte, "aria-label": titre }, el("h2", {}, titre), contenu, el("div", { class: "boutons" }, boutons));
     d.addEventListener("close", () => d.remove());
     document.body.append(d);
+    // Dès qu'on corrige un champ, l'ancienne erreur disparaît.
+    d.addEventListener("input", () => { const e = d.querySelector(".erreur"); if (e) e.textContent = ""; });
     d.showModal();
     return d;
   };
@@ -128,6 +133,7 @@
     dessiner();
     document.body.append(d);
     d.showModal();
+    return d;
   };
 
   const date = (texte, options) => {
@@ -138,5 +144,5 @@
   const SOMMEIL = [["Mal", 0], ["Moyen", 2], ["Bien", 4]];
   const HUMEURS = [["Difficile", 0], ["Bof", 1], ["Ça va", 2], ["Bien", 3], ["Très bien", 4]];
 
-  globalThis.Interface = { el, svg, icone, INITIALES, choixJours, choixVisages, caseACocher, message, dialogue, ligne, feuille, date, SOMMEIL, HUMEURS };
+  globalThis.Interface = { el, svg, icone, INITIALES, choixJours, choixVisages, caseACocher, idHasard, message, dialogue, ligne, feuille, date, SOMMEIL, HUMEURS };
 })();

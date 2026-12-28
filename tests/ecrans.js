@@ -14,7 +14,7 @@ const sortie = process.argv[2];
   await Promise.all([[390, 844], [1440, 900]].map(async ([largeur, hauteur]) => {
     const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, locale: "fr-FR", timezoneId: "Europe/Paris", hasTouch: largeur < 500 });
     const p = await ctx.newPage();
-    p.setDefaultTimeout(8000);
+    p.setDefaultTimeout(4000);
     const erreurs = [];
     p.on("pageerror", (e) => erreurs.push(e.message));
     p.on("console", (m) => m.type() === "error" && erreurs.push(m.text()));
@@ -165,6 +165,67 @@ const sortie = process.argv[2];
     await onglet("Aujourd'hui").click();
     await p.getByRole("button", { name: /^Séance du jour.*Faite/ }).waitFor();
 
+    // Repas : prévoir, adapter les quantités, faire les courses
+    await onglet("Repas").click();
+    await p.getByRole("heading", { name: "Repas", exact: true, level: 1 }).waitFor();
+    const caseRepas = (jour, moment) => p.locator(`[data-cle="repas-${jour}-${moment}"]`);
+    await caseRepas("2026-12-28", "soir").click();
+    await verifierLargeur("choisir-plat");
+    await p.locator('[data-cle="plat-poulet-riz"]').click();
+    await caseRepas("2026-12-28", "soir").filter({ hasText: "Soir, 2 personnes" }).click();
+    await p.getByRole("button", { name: "Une personne de plus" }).click();
+    await p.getByRole("button", { name: "Une personne de plus" }).click();
+    await p.locator(".ingredients li", { hasText: "Riz" }).filter({ hasText: "300 g" }).waitFor();
+    await verifierLargeur("recette");
+    await terminer();
+    await caseRepas("2026-12-29", "midi").click();
+    await p.getByLabel("Autre chose").fill("Restes");
+    await p.getByRole("button", { name: "Prévoir", exact: true }).click();
+    await caseRepas("2026-12-29", "midi").filter({ hasText: "Restes" }).waitFor();
+    await caseRepas("2026-12-30", "soir").click();
+    await p.locator('[data-cle="plat-riz-saute"]').click();
+    await caseRepas("2026-12-30", "soir").filter({ hasText: "Riz sauté" }).waitFor();
+    await verifierLargeur("repas-semaine");
+    await p.getByRole("button", { name: "Courses", exact: true }).click();
+    const article = (nom) => p.getByRole("checkbox", { name: nom });
+    await article("Riz 450 g").click();
+    assert.ok(await coche(article("Riz 450 g")));
+    await p.getByLabel("Ajouter un article").fill("Savon");
+    await p.getByRole("button", { name: "Ajouter", exact: true }).click();
+    assert.equal(await p.evaluate(() => document.activeElement.dataset.cle), "champ-course");
+    await article("Savon").click();
+    await verifierLargeur("courses");
+    // Un plat ajouté ensuite ne redemande que ce qui lui manque
+    await p.getByRole("button", { name: "Semaine", exact: true }).click();
+    await caseRepas("2026-12-31", "midi").click();
+    await p.locator('[data-cle="plat-poulet-riz"]').click();
+    await p.getByRole("button", { name: "Courses", exact: true }).click();
+    assert.equal(await coche(article("Riz 150 g")), false);
+    assert.ok(await coche(article("Riz 450 g")));
+    await p.getByRole("button", { name: "Effacer mes articles pris" }).click();
+    assert.equal(await article("Savon").count(), 0);
+    await p.getByRole("button", { name: "7 jours suivants" }).click();
+    await p.getByText("Rien à acheter").waitFor();
+    // Carnet
+    await p.getByRole("button", { name: "Recettes", exact: true }).click();
+    await p.getByRole("button", { name: "Ajouter une recette" }).click();
+    await p.getByRole("button", { name: "Enregistrer" }).click();
+    await p.getByText("Donne un nom à cette recette").waitFor();
+    await p.getByLabel("Nom").fill("Purée maison");
+    assert.equal(await p.getByText("Donne un nom à cette recette").count(), 0);
+    await p.getByLabel("Ingrédients, un par ligne").fill("1 kg de pommes de terre\n20 cl de lait\nSel");
+    await verifierLargeur("nouvelle-recette");
+    await p.getByRole("button", { name: "Enregistrer" }).click();
+    await p.getByRole("button", { name: /^Purée maison/ }).click();
+    await p.locator(".ingredients li", { hasText: "Pommes de terre" }).filter({ hasText: "1 kg" }).waitFor();
+    await p.getByRole("button", { name: "Modifier la recette" }).click();
+    await p.getByRole("button", { name: "Supprimer" }).click();
+    assert.equal(await p.getByRole("button", { name: /^Purée maison/ }).count(), 0);
+    await p.getByRole("button", { name: "Annuler" }).click();
+    await p.getByRole("button", { name: /^Purée maison/ }).waitFor();
+    await verifierLargeur("recettes");
+    await onglet("Aujourd'hui").click();
+
     // Export, effacement, import : identique
     await p.getByRole("link", { name: "Réglages" }).click();
     await p.getByRole("heading", { name: "Réglages", exact: true, level: 1 }).waitFor();
@@ -182,7 +243,7 @@ const sortie = process.argv[2];
     assert.deepEqual(await p.evaluate(() => Donnees.toutLire()), avant);
 
     // Texte doublé : rien ne déborde, et les cibles tactiles restent assez grandes
-    for (const ecran of ["Sport", "Aujourd'hui", "Habitudes"]) {
+    for (const ecran of ["Repas", "Sport", "Aujourd'hui", "Habitudes"]) {
       await (ecran === "Habitudes" ? p.getByRole("link", { name: "Suivi" }) : onglet(ecran)).click();
       await p.getByRole("heading", { name: ecran, exact: true, level: 1 }).waitFor();
       const petites = await p.evaluate(() => [...document.querySelectorAll("button, a")]
@@ -207,7 +268,7 @@ const sortie = process.argv[2];
         let min = 1, max = 0;
         for (let i = 0; i < px.length; i += 4 * 7) { const l = lum(px[i], px[i + 1], px[i + 2]); min = Math.min(min, l); max = Math.max(max, l); }
         document.getElementById("ecran").hidden = document.getElementById("onglets").hidden = document.getElementById("message").hidden = false;
-        return Object.fromEntries(["--texte", "--discret", "--sauge", "--bleu"].map((nom) => {
+        return Object.fromEntries(["--texte", "--discret", "--sauge", "--bleu", "--or"].map((nom) => {
           g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(nom); g.fillRect(0, 0, 1, 1);
           const t = lum(...g.getImageData(0, 0, 1, 1).data);
           return [nom, Math.min(...[min, max].map((f) => (Math.max(t, f) + 0.05) / (Math.min(t, f) + 0.05)))];

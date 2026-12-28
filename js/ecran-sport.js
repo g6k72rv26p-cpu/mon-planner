@@ -1,6 +1,6 @@
 // Sport : séance du jour, voyage, minutes par semaine, séances et programme.
 (() => {
-  const { el, ligne, feuille, message, dialogue, choixJours, date: dateLisible } = Interface;
+  const { el, ligne, feuille, message, dialogue, choixJours, idHasard, date: dateLisible } = Interface;
   const TYPES = { marche: "Marche", course: "Course", velo: "Vélo", etirements: "Étirements", yoga: "Yoga", mobilite: "Mobilité" };
   const JOURS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
   const ETAPES = Contenu.etapes;
@@ -57,8 +57,6 @@
       } }, "Enregistrer"),
     ].filter(Boolean), "bleu");
   };
-
-  const idHasard = () => "s" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (o) => o.toString(16).padStart(2, "0")).join("");
 
   // base : séance à modifier (avec id) ou valeurs proposées.
   const editerSeance = (base, aujourdhui, existe = false) => {
