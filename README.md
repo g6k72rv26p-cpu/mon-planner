@@ -11,6 +11,10 @@ ouvre `index.html` dans un navigateur.
 - `js/ecran-*.js` : un fichier par écran. `js/carte-voyage.js` : dessin de la carte du module Sport.
 - `js/logique.js` : règles de calcul. `js/donnees.js` : enregistrement.
 
+## Jarvis
+`js/jarvis.js` parle à l'API Claude (consigne, outils, règles d'accord), `js/ecran-jarvis.js` affiche la conversation.
+La clé se colle dans Réglages. Elle reste dans le navigateur : ne l'écris jamais dans un fichier de ce dossier.
+
 ## Tests
 `node --test tests/logique.test.js` puis `node tests/ecrans.js` (demande Playwright).
 

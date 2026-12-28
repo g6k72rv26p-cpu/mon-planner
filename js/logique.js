@@ -196,6 +196,37 @@
     return [...totaux].map(([categorie, montant]) => ({ categorie, montant })).sort((a, b) => b.montant - a.montant || a.categorie.localeCompare(b.categorie));
   };
 
+  // --- Calendrier : un événement au format iCalendar, à l'heure locale du téléphone ---
+  const fichierCalendrier = (e, id, maintenant) => {
+    const propre = (t) => t.trim().replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\r?\n/g, "\\n").replace(/[\x00-\x1f]/g, " ");
+    const jour = (d) => d.replaceAll("-", "");
+    const instant = (d, h) => `${jour(d)}T${h.replace(":", "")}00`;
+    let quand;
+    if (e.heure_debut) {
+      const h = Number(e.heure_debut.slice(0, 2)) + 1;
+      const fin = e.heure_fin ? instant(e.date, e.heure_fin)
+        : instant(h > 23 ? ajouterJours(e.date, 1) : e.date, `${deux(h % 24)}:${e.heure_debut.slice(3)}`);
+      quand = [`DTSTART:${instant(e.date, e.heure_debut)}`, `DTEND:${fin}`];
+    } else quand = [`DTSTART;VALUE=DATE:${jour(e.date)}`, `DTEND;VALUE=DATE:${jour(ajouterJours(e.date, 1))}`];
+    const titre = propre(e.titre);
+    const lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mon planner//FR", "BEGIN:VEVENT", `UID:${id}@mon-planner`,
+      `DTSTAMP:${maintenant.toISOString().replace(/[-:]|\.\d+/g, "")}`, ...quand, `SUMMARY:${titre}`,
+      e.lieu?.trim() && `LOCATION:${propre(e.lieu)}`, e.notes?.trim() && `DESCRIPTION:${propre(e.notes)}`,
+      ...(e.rappel_minutes === undefined ? [] : ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${titre}`, `TRIGGER:-PT${e.rappel_minutes}M`, "END:VALARM"]),
+      "END:VEVENT", "END:VCALENDAR"].filter(Boolean);
+    // Une ligne ne dépasse pas 75 octets : la suite commence par une espace.
+    const octets = (t) => new TextEncoder().encode(t).length;
+    const plier = (ligne) => {
+      const morceaux = [""];
+      for (const c of ligne) {
+        if (octets(morceaux.at(-1) + c) > 74) morceaux.push("");
+        morceaux[morceaux.length - 1] += c;
+      }
+      return morceaux.join("\r\n ");
+    };
+    return lignes.map(plier).join("\r\n") + "\r\n";
+  };
+
   // --- Export / import ---
   const COLLECTIONS = ["reglages", "habitudes", "jours", "elements", "programme", "seances", "recettes", "repas", "courses",
     "budget", "depenses", "projets", "versements"];
@@ -272,6 +303,7 @@
     preparerMauvaisJour, TYPES_SPORT, AVEC_DISTANCE, minutesTotales, positionVoyage,
     minutesParSemaine, lireDistance, dureeValide, MOMENTS, lireIngredient,
     cleIngredient, texteQuantite, listeCourses, rayon, personnesValides,
-    lireMontant, texteMontant, joursEntre, periodeBudget, bilanBudget, parJour, parCategorie, COLLECTIONS, creerExport, lireExport,
+    lireMontant, texteMontant, joursEntre, periodeBudget, bilanBudget, parJour, parCategorie, fichierCalendrier,
+    heureValide, recetteValide, COLLECTIONS, creerExport, lireExport,
   };
 })();

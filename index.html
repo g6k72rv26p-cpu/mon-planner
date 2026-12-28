@@ -7,12 +7,15 @@
   <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <meta name="robots" content="noindex">
+  <!-- La page ne peut envoyer de données qu'à l'API de Jarvis. -->
+  <meta http-equiv="Content-Security-Policy" content="connect-src https://api.anthropic.com; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Mon planner</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <nav id="onglets" class="verre" aria-label="Navigation principale"></nav>
   <main id="ecran" tabindex="-1"></main>
+  <button type="button" id="jarvis" class="verre" aria-label="Parler à Jarvis" aria-haspopup="dialog" data-cle="jarvis"></button>
   <div id="message" role="status" aria-live="polite"></div>
   <noscript>Cette application a besoin de JavaScript.</noscript>
 
@@ -26,6 +29,8 @@
   <script src="js/ecran-finances.js"></script>
   <script src="js/ecran-aujourdhui.js"></script>
   <script src="js/ecran-habitudes.js"></script>
+  <script src="js/jarvis.js"></script>
+  <script src="js/ecran-jarvis.js"></script>
   <script src="js/ecran-reglages.js"></script>
   <script src="js/app.js"></script>
 </body>

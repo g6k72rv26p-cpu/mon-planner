@@ -39,17 +39,51 @@
       ]);
   };
 
+  const jarvis = () => {
+    const presente = Boolean(Jarvis.cle());
+    const cle = el("input", { type: "password", autocomplete: "off", spellcheck: "false", placeholder: "sk-ant-…" });
+    const erreur = el("p", { class: "erreur", role: "alert" });
+    const enregistrer = () => {
+      const texte = cle.value.trim();
+      if (!Jarvis.cleValide(texte)) { erreur.textContent = "Cette clé n'a pas la bonne forme. Elle commence par sk-ant- et ne doit pas être une clé d'administration."; return; }
+      Jarvis.garderCle(texte);
+      Donnees.prevenir();
+      message("Clé enregistrée sur cet appareil.");
+    };
+    cle.addEventListener("input", () => { erreur.textContent = ""; });
+    return el("section", { class: "carte colonne prune" },
+      el("h2", {}, "Jarvis"),
+      el("p", {}, "Tes demandes et les données utiles pour y répondre sont envoyées à l'API Claude d'Anthropic, payante à l'usage. Le journal, l'humeur et les finances ne sont lus qu'avec ton accord, à chaque demande."),
+      presente
+        ? [el("p", {}, "Une clé est enregistrée sur cet appareil."),
+           el("label", {}, "Modèle", el("select", { "data-cle": "modele-jarvis", onchange: (e) => Donnees.modifier("reglages", "jarvis", { modele: e.target.value }) },
+             Jarvis.MODELES.map(([id, nom]) => el("option", { value: id, selected: id === Jarvis.modele() }, nom)))),
+           el("button", { type: "button", class: "lien danger", "data-cle": "oublier-cle", onclick: () => {
+             EcranJarvis.recommencer();
+             Jarvis.oublierCle();
+             Donnees.prevenir();
+             message("Clé supprimée de cet appareil.");
+           } }, "Supprimer la clé")]
+        : [el("ol", { class: "etapes" },
+             el("li", {}, "Crée un compte sur platform.claude.com et ajoute un petit crédit."),
+             el("li", {}, "Fixe une limite de dépense mensuelle."),
+             el("li", {}, "Crée une clé réservée à cette application, puis colle-la ici.")),
+           el("label", {}, "Clé d'accès", cle), erreur,
+           el("p", { class: "discret" }, "La clé reste dans ce navigateur et n'entre jamais dans l'export. Une personne qui a accès à ton navigateur peut la lire : n'en mets pas sur un appareil partagé."),
+           el("div", { class: "boutons" }, el("button", { type: "button", class: "bouton", "data-cle": "garder-cle", onclick: enregistrer }, "Enregistrer la clé"))]);
+  };
+
   const afficher = () => {
     const champ = el("input", { type: "file", accept: ".json,application/json", hidden: true, id: "fichier-import", onchange: (e) => importer(e.target) });
     return [
       el("a", { class: "lien retour", href: "#aujourdhui", "data-cle": "retour" }, icone("gauche"), "Aujourd'hui"),
       el("header", { class: "entete" }, el("h1", {}, "Réglages")),
-      el("section", { class: "carte colonne" },
+      el("div", { class: "cartes" }, el("section", { class: "carte colonne" },
         el("h2", {}, "Mes données"),
         el("p", {}, "Pour l'instant, tout est enregistré dans ce navigateur, sur cet appareil. Vider les données du navigateur les effacerait : pense à l'export."),
         el("div", { class: "boutons" },
           el("button", { type: "button", class: "bouton", "data-cle": "exporter", onclick: exporter }, "Exporter"),
-          el("button", { type: "button", class: "bouton second", "data-cle": "importer", onclick: () => champ.click() }, "Importer"), champ)),
+          el("button", { type: "button", class: "bouton second", "data-cle": "importer", onclick: () => champ.click() }, "Importer"), champ)), jarvis()),
     ];
   };
 

@@ -202,3 +202,17 @@ test("export : finances vérifiées", () => {
   assert.throws(() => essai({ projets: { c: { nom: "x", but: 0 } } }));
   assert.throws(() => essai({ versements: { d: { projet: "c", date: "2026-12-28", montant: 0 } } }));
 });
+test("calendrier : événement lisible par un iPhone", () => {
+  const f = (e) => L.fichierCalendrier({ titre: "Dentiste", date: "2026-12-29", ...e }, "x", new Date("2026-12-28T07:00:00.123Z"));
+  const a = f({ heure_debut: "14:30", lieu: "12, rue des Lilas; étage 2", notes: "Carte\nvitale\\", rappel_minutes: 30 });
+  assert.match(a, /^BEGIN:VCALENDAR\r\nVERSION:2.0\r\n/);
+  assert.match(a, /DTSTAMP:20261228T070000Z\r\nDTSTART:20261229T143000\r\nDTEND:20261229T153000\r\nSUMMARY:Dentiste\r\n/);
+  assert.ok(a.includes("LOCATION:12\\, rue des Lilas\\; étage 2\r\n"));
+  assert.ok(a.includes("DESCRIPTION:Carte\\nvitale\\\\\r\n"));
+  assert.ok(a.includes("TRIGGER:-PT30M\r\n"));
+  assert.match(f({ heure_debut: "23:30" }), /DTEND:20261230T003000/);
+  assert.match(f({}), /DTSTART;VALUE=DATE:20261229\r\nDTEND;VALUE=DATE:20261230/);
+  const long = f({ titre: "é".repeat(150) });
+  assert.ok(long.split("\r\n").every((l) => Buffer.byteLength(l) <= 75));
+  assert.ok(long.replaceAll("\r\n ", "").includes(`SUMMARY:${"é".repeat(150)}`));
+});

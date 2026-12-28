@@ -17,7 +17,7 @@ const sortie = process.argv[2];
     p.setDefaultTimeout(4000);
     const erreurs = [];
     p.on("pageerror", (e) => erreurs.push(e.message));
-    p.on("console", (m) => m.type() === "error" && erreurs.push(m.text()));
+    p.on("console", (m) => m.type() === "error" && !/status of 401|example\.com/.test(m.text()) && erreurs.push(m.text()));
     await p.clock.install({ time: new Date("2026-12-28T08:00:00+01:00") });
     await p.goto(page0);
     const verifierLargeur = async (nom) => {
@@ -316,6 +316,114 @@ const sortie = process.argv[2];
     await somme("972,01 €");
     await p.getByRole("button", { name: /^Vacances.*90 € sur 800 €/ }).waitFor();
     await verifierLargeur("finances");
+
+    // Jarvis, avec une fausse IA : elle répond ce qui est dans la file
+    const recues = [];
+    const file = [];
+    await p.route("https://api.anthropic.com/**", async (route) => {
+      recues.push({ entetes: route.request().headers(), corps: route.request().postDataJSON() });
+      const r = file.shift();
+      await route.fulfill({ status: r.status ?? 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify(r) });
+    });
+    const parle = (text) => ({ stop_reason: "end_turn", content: [{ type: "thinking", thinking: "", signature: "s" }, { type: "text", text }] });
+    let numero = 0;
+    const appelle = (...appels) => ({ stop_reason: "tool_use", content: [{ type: "thinking", thinking: "", signature: "s" }, ...appels.map(([name, input]) => ({ type: "tool_use", id: `t${numero += 1}`, name, input }))] });
+    const demande = async (texte, ...reponses) => {
+      file.push(...reponses);
+      await p.getByLabel("Ta demande").fill(texte);
+      await p.getByRole("button", { name: "Envoyer" }).click();
+    };
+    const resultats = () => recues.at(-1).corps.messages.at(-1).content;
+    await p.getByRole("button", { name: "Parler à Jarvis" }).click();
+    await p.getByRole("button", { name: "Ouvrir Réglages" }).click();
+    await p.getByLabel("Clé d'accès").fill("sk-ant-admin01-abcdefghijklmnopqrst");
+    await p.getByRole("button", { name: "Enregistrer la clé" }).click();
+    await p.getByText("Cette clé n'a pas la bonne forme").waitFor();
+    await p.getByLabel("Clé d'accès").fill("sk-ant-api03-cle-de-test-0123456789");
+    await p.getByRole("button", { name: "Enregistrer la clé" }).click();
+    await p.getByText("Une clé est enregistrée").waitFor();
+    await p.getByRole("button", { name: "Parler à Jarvis" }).click();
+    await p.waitForTimeout(400);
+    await verifierLargeur("jarvis-accueil");
+    // La page ne peut rien envoyer ailleurs qu'à l'API
+    assert.equal(await p.evaluate(() => fetch("https://example.com/").then(() => "envoyé", () => "bloqué")), "bloqué");
+    // Une dépense : rien n'est écrit avant la confirmation
+    const nombre = (c) => p.evaluate((x) => Donnees.lister(x).length, c);
+    const depensesAvant = await nombre("depenses");
+    await demande("12,50 au marché", appelle(["noter_depense", { montant: "12,50", categorie: "courses", note: "Marché", date: "2026-12-28" }]), parle("C'est noté <b>ici</b>."));
+    await p.getByRole("heading", { name: "Dépense de 12,50 €" }).waitFor();
+    assert.equal(await nombre("depenses"), depensesAvant);
+    assert.equal(recues[0].entetes["x-api-key"], "sk-ant-api03-cle-de-test-0123456789");
+    assert.equal(recues[0].corps.model, "claude-haiku-5-5");
+    assert.match(recues[0].corps.messages[0].content[0].text, /2026-12-28/);
+    await p.getByRole("button", { name: "Noter", exact: true }).click();
+    await p.getByText("C'est noté <b>ici</b>.").waitFor();
+    assert.equal(await nombre("depenses"), depensesAvant + 1);
+    assert.equal(recues[1].corps.messages[1].content[0].type, "thinking"); // blocs renvoyés tels quels
+    // Lecture privée refusée, puis acceptée ; la demande suivante ne renvoie plus les données
+    const prive = () => appelle(["lire_planner", { sujets: ["sommeil", "habitudes"], debut: "2026-12-28", fin: "2026-12-28" }], ["lire_prive", { sujets: ["journal"], debut: "2026-12-28", fin: "2026-12-28" }]);
+    await demande("Comment va ma semaine ?", prive(), parle("D'accord, sans le journal."));
+    await p.getByRole("heading", { name: "Lire ton journal ?" }).waitFor();
+    assert.ok(!JSON.stringify(recues).includes("Première ligne"));
+    await p.getByRole("button", { name: "Refuser" }).click();
+    await p.getByText("D'accord, sans le journal.").waitFor();
+    assert.match(resultats()[0].content, /23:15/);
+    assert.equal(resultats()[1].content, "L'utilisateur a refusé.");
+    assert.ok(!JSON.stringify(recues).includes("Première ligne") && !/humeur|Ça va/.test(resultats()[0].content));
+    await demande("Et avec ?", prive(), parle("Tu as écrit une ligne."));
+    await p.getByRole("button", { name: "Autoriser une fois" }).click();
+    await p.getByText("Tu as écrit une ligne.").waitFor();
+    assert.match(resultats()[1].content, /Première ligne/);
+    // Une erreur de l'IA lui est renvoyée ; deux actions dans la même réponse, une seule acceptée
+    await demande("Organise demain", appelle(["prevoir_repas", { repas: [{ date: "2026-12-29", moment: "soir", recette_id: "inconnue" }] }]),
+      appelle(["prevoir_repas", { repas: [{ date: "2026-12-29", moment: "soir", recette_id: "gnocchis" }, { date: "2026-12-29", moment: "midi", nom: "Soupe" }] }], ["ajouter_courses", { articles: ["Basilic", "Éponge"] }]), parle("Voilà."));
+    await p.getByText("Mardi 29 décembre, midi : Soupe (remplace Restes)").waitFor();
+    assert.ok(!JSON.stringify(recues.at(-1)).includes("Première ligne"));
+    assert.equal(resultats()[0].is_error, true);
+    await p.waitForTimeout(100);
+    await verifierLargeur("jarvis-carte");
+    await p.getByRole("button", { name: "Prévoir", exact: true }).click();
+    await p.locator(".proposition", { hasText: "Éponge" }).getByRole("button", { name: "Annuler" }).click();
+    await p.getByText("Voilà.").waitFor();
+    assert.equal(await p.evaluate(() => Donnees.lire("repas", "2026-12-29-soir").recette), "gnocchis");
+    assert.ok(!(await p.evaluate(() => Donnees.lister("courses").map((c) => c.nom))).includes("Éponge"));
+    assert.equal(resultats().length, 2);
+    // Événement : un fichier pour le calendrier
+    await demande("Dentiste demain 14 h 30", appelle(["creer_evenement", { titre: "Dentiste", date: "2026-12-29", heure_debut: "14:30" }]), parle("Touche Ajouter."));
+    const [ics] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Ajouter au calendrier" }).click()]);
+    assert.equal(ics.suggestedFilename(), "evenement.ics");
+    assert.match(fs.readFileSync(await ics.path(), "utf8"), /DTSTART:20261229T143000/);
+    assert.match(recues.at(-2).corps.messages.at(-1).content[0].text, /action refusée/);
+    // Panne : message clair et demande gardée ; arrêt pendant une carte
+    await p.getByText("Touche Ajouter.").waitFor();
+    await demande("Encore", { status: 401, type: "error" });
+    await p.getByText("La clé d'accès n'est pas acceptée").waitFor();
+    assert.equal(await p.getByLabel("Ta demande").inputValue(), "Encore");
+    await demande("Du pain", appelle(["ajouter_courses", { articles: ["Pain perdu"] }], ["ajouter_courses", { articles: ["Pain perdu"] }]));
+    await p.getByRole("heading", { name: "Ajouter aux courses" }).last().waitFor();
+    await p.getByRole("button", { name: "Arrêter" }).click();
+    await p.getByText("Demande arrêtée.").waitFor();
+    assert.ok(!(await p.evaluate(() => Donnees.lister("courses").map((c) => c.nom))).includes("Pain perdu"));
+    await p.evaluate(() => { document.documentElement.style.fontSize = "34px"; });
+    assert.equal(await p.evaluate(() => { const d = document.querySelector("dialog"); const bord = d.getBoundingClientRect().right;
+      return d.scrollWidth > d.clientWidth ? [...d.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > bord).map((e) => `${e.tagName}.${e.className} ${e.textContent.slice(0, 40)}`) : 0; }), 0);
+    if (sortie) await p.screenshot({ path: `${sortie}/${largeur}-grand-texte-jarvis.png` });
+    await p.evaluate(() => { document.documentElement.style.fontSize = ""; });
+    await terminer();
+    await p.getByRole("button", { name: "Parler à Jarvis" }).click(); // la conversation reste tant que l'appli est ouverte
+    await p.getByText("Tu as écrit une ligne.").waitFor();
+    await p.getByRole("button", { name: "Nouvelle conversation" }).click();
+    assert.equal(await p.locator(".bulle").count(), 0);
+    // Recommencer pendant une carte : rien ne traîne dans la nouvelle conversation
+    await demande("Du beurre", appelle(["ajouter_courses", { articles: ["Beurre salé"] }]));
+    await p.getByRole("heading", { name: "Ajouter aux courses" }).waitFor();
+    await p.getByRole("button", { name: "Nouvelle conversation" }).click();
+    await demande("Bonjour", parle("Bonjour à toi."));
+    await p.getByText("Bonjour à toi.").waitFor();
+    assert.equal(recues.at(-1).corps.messages.length, 1);
+    assert.equal(await p.locator("dialog .erreur, .proposition").count(), 0);
+    await terminer();
+    await p.unroute("https://api.anthropic.com/**");
     await onglet("Aujourd'hui").click();
 
     // Export, effacement, import : identique
@@ -325,6 +433,7 @@ const sortie = process.argv[2];
     const avant = await p.evaluate(() => Donnees.toutLire());
     const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Exporter" }).click()]);
     const fichier = await dl.path();
+    assert.ok(!fs.readFileSync(fichier, "utf8").includes("sk-ant"), "la clé ne doit pas être exportée");
     await p.evaluate(() => localStorage.clear());
     await p.reload();
     await p.locator("#fichier-import").setInputFiles({ name: "abime.json", mimeType: "application/json", buffer: Buffer.from("{oups") });
@@ -349,7 +458,7 @@ const sortie = process.argv[2];
     // Textes posés sur le dégradé : contraste mesuré sur les pixels, au pire endroit de l'écran
     for (const mode of ["light", "dark"]) {
       await p.emulateMedia({ colorScheme: mode });
-      await p.evaluate(() => { document.getElementById("ecran").hidden = document.getElementById("onglets").hidden = document.getElementById("message").hidden = true; });
+      await p.evaluate(() => { document.getElementById("ecran").hidden = document.getElementById("onglets").hidden = document.getElementById("jarvis").hidden = document.getElementById("message").hidden = true; });
       const image = (await p.screenshot()).toString("base64");
       const pires = await p.evaluate(async (donnees) => {
         const lum = (r, v, b) => [r, v, b].map((x) => (x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
@@ -359,8 +468,8 @@ const sortie = process.argv[2];
         const px = g.getImageData(0, 0, c.width, c.height).data;
         let min = 1, max = 0;
         for (let i = 0; i < px.length; i += 4 * 7) { const l = lum(px[i], px[i + 1], px[i + 2]); min = Math.min(min, l); max = Math.max(max, l); }
-        document.getElementById("ecran").hidden = document.getElementById("onglets").hidden = document.getElementById("message").hidden = false;
-        return Object.fromEntries(["--texte", "--discret", "--sauge", "--bleu", "--or", "--canard"].map((nom) => {
+        document.getElementById("ecran").hidden = document.getElementById("onglets").hidden = document.getElementById("jarvis").hidden = document.getElementById("message").hidden = false;
+        return Object.fromEntries(["--texte", "--discret", "--sauge", "--bleu", "--or", "--canard", "--prune"].map((nom) => {
           g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(nom); g.fillRect(0, 0, 1, 1);
           const t = lum(...g.getImageData(0, 0, 1, 1).data);
           return [nom, Math.min(...[min, max].map((f) => (Math.max(t, f) + 0.05) / (Math.min(t, f) + 0.05)))];

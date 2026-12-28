@@ -2,7 +2,7 @@
 :root {
   --fond: #f2f2f7; --carte: #fff; --texte: #000; --discret: #4f4f55;
   --sauge: #3b5641; --sur-sauge: #fff; --champ: #efeff0; --trait: #d3d3d8; --contour: #7c7c82; --chevron: #a5a5aa;
-  --indigo: #5450b8; --orange: #a84d0a; --rose: #b23a68; --bleu: #0f5288; --or: #6a4c00; --canard: #0a5557; --segment: #fff;
+  --indigo: #5450b8; --orange: #a84d0a; --rose: #b23a68; --bleu: #0f5288; --or: #6a4c00; --canard: #0a5557; --prune: #703082; --segment: #fff;
   --papier: #efe4cb; --encre: #4a3a24; --encre-pale: #a8946f; --chemin: #9a2f1c;
   --verre: rgb(255 255 255 / .58); --verre-feuille: rgb(255 255 255 / .92); --feuille-haut: #f7f7f8;
   --verre-bord: rgb(255 255 255 / .95); --verre-choisi: rgb(120 120 128 / .18); --ombre: rgb(0 0 0 / .12);
@@ -11,7 +11,7 @@
   :root {
     --fond: #000; --carte: #1c1c1e; --texte: #fff; --discret: #a5a5ac;
     --sauge: #a9c4ab; --sur-sauge: #132016; --champ: #323236; --trait: #3d3d41; --contour: #8e8e93; --chevron: #6c6c71;
-    --indigo: #b7b4ff; --orange: #ffb580; --rose: #ffa6c4; --bleu: #94cbff; --or: #efcf72; --canard: #7fd6d3; --segment: #5b5b60;
+    --indigo: #b7b4ff; --orange: #ffb580; --rose: #ffa6c4; --bleu: #94cbff; --or: #efcf72; --canard: #7fd6d3; --prune: #dfb3f2; --segment: #5b5b60;
     --papier: #29231a; --encre: #eadcbd; --encre-pale: #75694f; --chemin: #ffa58a;
     --verre: rgb(44 44 46 / .6); --verre-feuille: rgb(36 36 38 / .94); --feuille-haut: #232325;
     --verre-bord: rgb(255 255 255 / .24); --verre-choisi: rgb(150 150 158 / .3); --ombre: rgb(0 0 0 / .5);
@@ -34,7 +34,7 @@ body {
   background: var(--fond); color: var(--texte); min-height: 100vh; min-height: 100dvh;
   font: 400 1rem/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(110px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(170px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
 }
 /* Dégradé doux derrière le contenu. Il reste en place quand on défile. */
 body::before {
@@ -46,8 +46,8 @@ body::before {
 }
 @media (prefers-contrast: more) { body::before { display: none; } }
 /* Une couleur par rubrique, reprise dans sa feuille. */
-.indigo { --teinte: var(--indigo); } .orange { --teinte: var(--orange); } .rose { --teinte: var(--rose); } .bleu, [data-ecran="sport"] { --teinte: var(--bleu); } .or, [data-ecran="repas"] { --teinte: var(--or); } .canard, [data-ecran="finances"] { --teinte: var(--canard); }
-.feuille, dialog.bleu, dialog.or, dialog.canard, [data-ecran="sport"], [data-ecran="repas"], [data-ecran="finances"] { --sauge: var(--teinte); }
+.indigo { --teinte: var(--indigo); } .orange { --teinte: var(--orange); } .rose { --teinte: var(--rose); } .bleu, [data-ecran="sport"] { --teinte: var(--bleu); } .or, [data-ecran="repas"] { --teinte: var(--or); } .canard, [data-ecran="finances"] { --teinte: var(--canard); } .prune { --teinte: var(--prune); }
+.feuille, .carte.prune, dialog.bleu, dialog.or, dialog.canard, [data-ecran="sport"], [data-ecran="repas"], [data-ecran="finances"] { --sauge: var(--teinte); }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
 a, button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -254,6 +254,8 @@ legend { font-size: .88rem; color: var(--discret); margin-bottom: 4px; }
 .formulaire { display: flex; flex-direction: column; gap: 16px; }
 @media (max-width: 55.99em) {
   .feuille { margin: auto auto 8px; width: calc(100vw - 16px); border-radius: 32px; padding: 12px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .conversation { min-height: 72dvh; }
+  .conversation .saisie { bottom: calc(-20px - env(safe-area-inset-bottom)); margin: 0 -16px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
   .feuille .barre { top: -12px; margin: -12px -16px 0; padding: 12px 16px 8px; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -267,7 +269,26 @@ legend { font-size: .88rem; color: var(--discret); margin-bottom: 4px; }
 #onglets a { width: 112px; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: clamp(11px, .65rem, min(15px, 3.7vw)); font-weight: 600; color: var(--texte); text-decoration: none; border-radius: 28px; }
 #onglets a[aria-current] { background: var(--verre-choisi); }
 
-#message { position: fixed; z-index: 4; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); background: var(--texte); color: var(--fond); border-radius: 22px; padding: 12px 18px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+/* Jarvis : bouton flottant et conversation */
+#jarvis { position: fixed; z-index: 3; right: calc(16px + env(safe-area-inset-right)); bottom: calc(88px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; color: var(--prune); }
+#jarvis svg { width: 28px; height: 28px; }
+#jarvis:active { opacity: .75; }
+.conversation > .formulaire { flex: 1 0 auto; }
+.conversation .nouvelle { align-self: flex-start; }
+.fil { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.bulle { max-width: 88%; padding: 12px 16px; border-radius: 20px; background: var(--champ); white-space: pre-wrap; overflow-wrap: anywhere; }
+.moi { align-self: flex-end; background: var(--sauge); color: var(--sur-sauge); }
+.accueil { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: start; }
+.accueil .pastille { text-align: left; }
+.proposition { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: 20px; border: 1.5px solid var(--sauge); background: var(--carte); }
+.proposition ul { list-style: none; padding: 0; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.proposition .boutons { justify-content: flex-start; }
+.etat { color: var(--sauge); font-weight: 600; }
+.saisie { position: sticky; bottom: -20px; z-index: 1; display: flex; align-items: flex-end; gap: 8px; margin: 0 -20px -20px; padding: 10px 20px 20px; background: var(--feuille-haut); }
+.saisie textarea { flex: 1; resize: none; field-sizing: content; max-height: 30dvh; }
+.envoyer { width: 48px; height: 48px; background: var(--sauge); color: var(--sur-sauge); }
+
+#message { position: fixed; z-index: 4; left: 50%; bottom: calc(158px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); background: var(--texte); color: var(--fond); border-radius: 22px; padding: 12px 18px; opacity: 0; pointer-events: none; transition: opacity .2s; }
 #message.visible { opacity: 1; }
 #message button { min-height: 44px; margin: -12px 0 -12px 12px; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
 #message.visible button { pointer-events: auto; }
@@ -286,5 +307,7 @@ legend { font-size: .88rem; color: var(--discret); margin-bottom: 4px; }
   #onglets a { width: auto; min-height: 44px; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 12px; border-radius: 14px; font-size: 1rem; font-weight: 400; }
   #onglets a[aria-current] { font-weight: 600; }
   #message { bottom: 32px; }
+  #jarvis { right: 24px; bottom: 24px; }
+  .conversation { height: min(44rem, calc(100dvh - 32px)); width: min(34rem, calc(100vw - 32px)); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

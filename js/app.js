@@ -76,6 +76,10 @@
     }
   });
 
+  const jarvis = document.getElementById("jarvis");
+  jarvis.append(icone("jarvis"));
+  jarvis.addEventListener("click", EcranJarvis.ouvrir);
+
   Donnees.premiereOuverture();
   Donnees.abonner(dessiner);
   dessiner();
