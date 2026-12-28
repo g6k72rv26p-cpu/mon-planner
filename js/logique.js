@@ -93,6 +93,12 @@
   const dureeValide = (d) => Number.isInteger(d) && d >= 1 && d <= 1440;
 
   // --- Repas ---
+  // Résume une recette en un nombre, pour savoir si elle a été modifiée.
+  const empreinte = (r) => {
+    let h = 2166136261;
+    for (const c of JSON.stringify([r.nom, r.duree, r.personnes, r.ingredients, r.etapes])) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return h >>> 0;
+  };
   const MOMENTS = ["midi", "soir"];
   // Chaque unité reconnue, ramenée à une unité de base.
   const UNITES = [
@@ -306,6 +312,6 @@
     minutesParSemaine, lireDistance, dureeValide, MOMENTS, lireIngredient,
     cleIngredient, texteQuantite, listeCourses, rayon, personnesValides,
     lireMontant, texteMontant, joursEntre, periodeBudget, bilanBudget, parJour, parCategorie, fichierCalendrier,
-    heureValide, recetteValide, COLLECTIONS, creerExport, lireExport,
+    heureValide, recetteValide, empreinte, COLLECTIONS, creerExport, lireExport,
   };
 })();

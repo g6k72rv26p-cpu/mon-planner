@@ -77,9 +77,16 @@
       Contenu.programmeDeDepart.forEach(({ id, ...p }, i) => modifier("programme", id, { ...p, ordre: i }, { silencieux: true }));
       modifier("reglages", "sport", { programmeCree: true }, { silencieux: true });
     }
-    if (!lire("reglages", "repas")?.recettesCreees) {
+    if (!lire("reglages", "repas")?.airfryerCree) {
       Contenu.recettesDeDepart.forEach(({ id, ...r }) => modifier("recettes", id, r, { silencieux: true }));
-      modifier("reglages", "repas", { recettesCreees: true }, { silencieux: true });
+      modifier("reglages", "repas", { recettesCreees: true, airfryerCree: true }, { silencieux: true });
+    }
+    // Les anciennes recettes jamais modifiées s'en vont. Celle d'un repas encore à venir attend que ce repas soit passé.
+    const aujourdhui = Logique.versTexte(new Date());
+    const prevues = new Set(lister("repas").filter((m) => m.date >= aujourdhui).map((m) => m.recette));
+    for (const [id, empreinte] of Object.entries(Contenu.anciennesRecettes)) {
+      const r = lire("recettes", id);
+      if (r && !prevues.has(id) && Logique.empreinte(r) === empreinte) localStorage.removeItem(cle("recettes", id));
     }
     // Départ des défis et de l'histoire. Les niveaux, eux, comptent tout ce qui est déjà noté.
     if (!lire("reglages", "jeu")) {

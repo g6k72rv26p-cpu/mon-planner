@@ -150,6 +150,18 @@ test("contenu : recettes de départ complètes", () => {
   const sansRayon = aAcheter.filter((i) => L.rayon(i.nom, rayons) === "Autres").map((i) => i.nom);
   assert.deepEqual(sansRayon, []);
 });
+test("contenu : 20 recettes à l'Airfryer, 30 minutes au plus, peu de lactose", () => {
+  const { recettesDeDepart, anciennesRecettes } = globalThis.Contenu;
+  assert.equal(recettesDeDepart.length, 20);
+  for (const r of recettesDeDepart) {
+    assert.ok(r.duree <= 30 && r.personnes === 2 && !(r.id in anciennesRecettes), r.nom);
+    assert.ok(r.etapes.some((e) => /Zones? 1.*°C, \d+ minutes/.test(e)), r.nom);
+    // Aucune cuisson ne dépasse la durée annoncée
+    for (const [, n] of r.etapes.join(" ").matchAll(/°C, (\d+) minutes/g)) assert.ok(Number(n) < r.duree, r.nom);
+    for (const i of r.ingredients) assert.ok(!/mozzarella|feta|ricotta|\blait\b|beurre/i.test(i) && (!/crème|yaourt/i.test(i) || /soja|coco/.test(i)), i);
+    if (r.ingredients.some((i) => /comté|parmesan|emmental/.test(i))) assert.ok(r.etapes.some((e) => e.startsWith("Encore moins de lactose")), r.nom);
+  }
+});
 test("montants : lus en centimes, sans arrondi caché", () => {
   assert.equal(L.lireMontant("12,50"), 1250);
   assert.equal(L.lireMontant(" 1 234,5 € "), 123450);

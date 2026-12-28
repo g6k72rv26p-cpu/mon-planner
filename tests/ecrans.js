@@ -174,7 +174,7 @@ const sortie = process.argv[2];
     const caseRepas = (jour, moment) => p.locator(`[data-cle="repas-${jour}-${moment}"]`);
     await caseRepas("2026-12-28", "soir").click();
     await verifierLargeur("choisir-plat");
-    await p.locator('[data-cle="plat-poulet-riz"]').click();
+    await p.locator('[data-cle="plat-af-poulet-courgettes"]').click();
     await caseRepas("2026-12-28", "soir").filter({ hasText: "Soir, 2 personnes" }).click();
     await p.getByRole("button", { name: "Une personne de plus" }).click();
     await p.getByRole("button", { name: "Une personne de plus" }).click();
@@ -186,8 +186,8 @@ const sortie = process.argv[2];
     await p.getByRole("button", { name: "Prévoir", exact: true }).click();
     await caseRepas("2026-12-29", "midi").filter({ hasText: "Restes" }).waitFor();
     await caseRepas("2026-12-30", "soir").click();
-    await p.locator('[data-cle="plat-riz-saute"]').click();
-    await caseRepas("2026-12-30", "soir").filter({ hasText: "Riz sauté" }).waitFor();
+    await p.locator('[data-cle="plat-af-tofu"]').click();
+    await caseRepas("2026-12-30", "soir").filter({ hasText: "Tofu croustillant" }).waitFor();
     await verifierLargeur("repas-semaine");
     await p.getByRole("button", { name: "Courses", exact: true }).click();
     const article = (nom) => p.getByRole("checkbox", { name: nom });
@@ -201,7 +201,7 @@ const sortie = process.argv[2];
     // Un plat ajouté ensuite ne redemande que ce qui lui manque
     await p.getByRole("button", { name: "Semaine", exact: true }).click();
     await caseRepas("2026-12-31", "midi").click();
-    await p.locator('[data-cle="plat-poulet-riz"]').click();
+    await p.locator('[data-cle="plat-af-poulet-courgettes"]').click();
     await p.getByRole("button", { name: "Courses", exact: true }).click();
     assert.equal(await coche(article("Riz 150 g")), false);
     assert.ok(await coche(article("Riz 450 g")));
@@ -379,7 +379,7 @@ const sortie = process.argv[2];
     assert.match(resultats()[1].content, /Première ligne/);
     // Une erreur de l'IA lui est renvoyée ; deux actions dans la même réponse, une seule acceptée
     await demande("Organise demain", appelle(["prevoir_repas", { repas: [{ date: "2026-12-29", moment: "soir", recette_id: "inconnue" }] }]),
-      appelle(["prevoir_repas", { repas: [{ date: "2026-12-29", moment: "soir", recette_id: "gnocchis" }, { date: "2026-12-29", moment: "midi", nom: "Soupe" }] }], ["ajouter_courses", { articles: ["Basilic", "Éponge"] }]), parle("Voilà."));
+      appelle(["prevoir_repas", { repas: [{ date: "2026-12-29", moment: "soir", recette_id: "af-gnocchis" }, { date: "2026-12-29", moment: "midi", nom: "Soupe" }] }], ["ajouter_courses", { articles: ["Basilic", "Éponge"] }]), parle("Voilà."));
     await p.getByText("Mardi 29 décembre, midi : Soupe (remplace Restes)").waitFor();
     assert.ok(!JSON.stringify(recues.at(-1)).includes("Première ligne"));
     assert.equal(resultats()[0].is_error, true);
@@ -388,7 +388,7 @@ const sortie = process.argv[2];
     await p.getByRole("button", { name: "Prévoir", exact: true }).click();
     await p.locator(".proposition", { hasText: "Éponge" }).getByRole("button", { name: "Annuler" }).click();
     await p.getByText("Voilà.").waitFor();
-    assert.equal(await p.evaluate(() => Donnees.lire("repas", "2026-12-29-soir").recette), "gnocchis");
+    assert.equal(await p.evaluate(() => Donnees.lire("repas", "2026-12-29-soir").recette), "af-gnocchis");
     assert.ok(!(await p.evaluate(() => Donnees.lister("courses").map((c) => c.nom))).includes("Éponge"));
     assert.equal(resultats().length, 2);
     // Événement : un fichier pour le calendrier
@@ -547,7 +547,7 @@ const sortie = process.argv[2];
 
     // Un plat cuisiné et un défi relevé font avancer ; la compétence d'une habitude se choisit
     await onglet("Jour").click();
-    await p.evaluate(() => Donnees.modifier("repas", "2026-12-28-soir", { date: "2026-12-28", moment: "soir", personnes: 2, nom: "Gnocchis", recette: "gnocchis", cuisine: null }));
+    await p.evaluate(() => Donnees.modifier("repas", "2026-12-28-soir", { date: "2026-12-28", moment: "soir", personnes: 2, nom: "Gnocchis", recette: "af-gnocchis", cuisine: null }));
     const xpFestin = () => p.evaluate(() => Jeu.calculer({ ...Object.fromEntries(["habitudes", "jours", "seances", "repas"].map((c) => [c, Donnees.lister(c)])), jeu: Donnees.lire("reglages", "jeu") }, "2026-12-28").competences.festin.xp);
     const xpAvant = await xpFestin();
     await p.getByRole("checkbox", { name: "Soir, cuisiner : Gnocchis" }).click();
