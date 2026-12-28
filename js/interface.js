@@ -73,17 +73,17 @@
   };
 
   // Ligne d'une liste : icône, titre, précision et valeur éventuelles.
-  const ligne = ({ cle, ic, titre, detail, valeur, ouvre, onclick }) =>
-    el("button", { type: "button", class: "ligne", "data-cle": cle, "aria-haspopup": ouvre ? "dialog" : null, onclick },
+  const ligne = ({ cle, ic, teinte, titre, detail, valeur, ouvre, onclick }) =>
+    el("button", { type: "button", class: `ligne ${teinte}`, "data-cle": cle, "aria-haspopup": ouvre ? "dialog" : null, onclick },
       icone(ic),
       el("span", { class: "nom" }, titre, detail && el("span", { class: "detail" }, detail)),
       valeur && el("span", { class: "valeur" }, valeur),
       ouvre && el("span", { class: "chevron" }, icone("droite")));
 
   // Feuille qui se redessine quand une donnée change. Tout s'enregistre au fur et à mesure.
-  const feuille = (titre, construire, retour) => {
+  const feuille = (titre, teinte, construire, retour) => {
     const corps = el("div", { class: "formulaire" });
-    const d = el("dialog", { class: "feuille", "aria-label": titre },
+    const d = el("dialog", { class: `feuille ${teinte}`, "aria-label": titre },
       el("div", { class: "barre" }, el("h2", {}, titre),
         el("button", { type: "button", class: "lien", onclick: () => d.close() }, "Terminé")),
       corps);

@@ -136,6 +136,31 @@ const sortie = process.argv[2];
       await p.evaluate(() => { document.documentElement.style.fontSize = ""; });
     }
 
+    // Textes posés sur le dégradé : contraste mesuré sur les pixels, au pire endroit de l'écran
+    for (const mode of ["light", "dark"]) {
+      await p.emulateMedia({ colorScheme: mode });
+      await p.evaluate(() => { document.getElementById("ecran").hidden = document.getElementById("onglets").hidden = document.getElementById("message").hidden = true; });
+      const image = (await p.screenshot()).toString("base64");
+      const pires = await p.evaluate(async (donnees) => {
+        const lum = (r, v, b) => [r, v, b].map((x) => (x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+        const img = new Image(); img.src = `data:image/png;base64,${donnees}`; await img.decode();
+        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+        const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+        const px = g.getImageData(0, 0, c.width, c.height).data;
+        let min = 1, max = 0;
+        for (let i = 0; i < px.length; i += 4 * 7) { const l = lum(px[i], px[i + 1], px[i + 2]); min = Math.min(min, l); max = Math.max(max, l); }
+        document.getElementById("ecran").hidden = document.getElementById("onglets").hidden = document.getElementById("message").hidden = false;
+        return Object.fromEntries(["--texte", "--discret", "--sauge"].map((nom) => {
+          g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(nom); g.fillRect(0, 0, 1, 1);
+          const t = lum(...g.getImageData(0, 0, 1, 1).data);
+          return [nom, Math.min(...[min, max].map((f) => (Math.max(t, f) + 0.05) / (Math.min(t, f) + 0.05)))];
+        }));
+      }, image);
+      if (sortie) console.log(largeur, mode, pires);
+      for (const [nom, k] of Object.entries(pires)) assert.ok(k >= 4.5, `contraste ${nom} ${mode} : ${k.toFixed(2)}`);
+    }
+    await p.emulateMedia({ colorScheme: "light" });
+
     // Transparence réduite : plus de flou (le verre devient opaque)
     const cdp = await ctx.newCDPSession(p);
     const flou = () => p.evaluate(() => getComputedStyle(document.getElementById("onglets")).backdropFilter);

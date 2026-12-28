@@ -1,7 +1,8 @@
 /* Couleurs. Tous les textes gardent un contraste d'au moins 4,5 sur leur fond. */
 :root {
-  --fond: #f2f2f7; --carte: #fff; --texte: #000; --discret: #59595f;
-  --sauge: #4f6b55; --sur-sauge: #fff; --champ: #efeff0; --trait: #d3d3d8; --contour: #7c7c82; --chevron: #a5a5aa;
+  --fond: #f2f2f7; --carte: #fff; --texte: #000; --discret: #4f4f55;
+  --sauge: #3b5641; --sur-sauge: #fff; --champ: #efeff0; --trait: #d3d3d8; --contour: #7c7c82; --chevron: #a5a5aa;
+  --indigo: #5450b8; --orange: #a84d0a; --rose: #b23a68;
   --verre: rgb(255 255 255 / .58); --verre-feuille: rgb(255 255 255 / .92);
   --verre-bord: rgb(255 255 255 / .95); --verre-choisi: rgb(120 120 128 / .18); --ombre: rgb(0 0 0 / .12);
 }
@@ -9,6 +10,7 @@
   :root {
     --fond: #000; --carte: #1c1c1e; --texte: #fff; --discret: #a5a5ac;
     --sauge: #a9c4ab; --sur-sauge: #132016; --champ: #323236; --trait: #3d3d41; --contour: #8e8e93; --chevron: #6c6c71;
+    --indigo: #b7b4ff; --orange: #ffb580; --rose: #ffa6c4;
     --verre: rgb(44 44 46 / .6); --verre-feuille: rgb(36 36 38 / .94);
     --verre-bord: rgb(255 255 255 / .24); --verre-choisi: rgb(150 150 158 / .3); --ombre: rgb(0 0 0 / .5);
   }
@@ -32,6 +34,18 @@ body {
   -webkit-font-smoothing: antialiased;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(110px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
 }
+/* Dégradé doux derrière le contenu. Il reste en place quand on défile. */
+body::before {
+  content: ""; position: fixed; z-index: -1; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(max(75vw, 300px) 340px at 0 0, color-mix(in srgb, var(--sauge) 25%, transparent), transparent),
+    radial-gradient(max(60vw, 300px) 400px at 100% 20px, color-mix(in srgb, var(--orange) 22%, transparent), transparent),
+    radial-gradient(max(70vw, 340px) 440px at 60% 100%, color-mix(in srgb, var(--indigo) 24%, transparent), transparent);
+}
+@media (prefers-contrast: more) { body::before { display: none; } }
+/* Une couleur par rubrique, reprise dans sa feuille. */
+.indigo { --teinte: var(--indigo); } .orange { --teinte: var(--orange); } .rose { --teinte: var(--rose); }
+.feuille { --sauge: var(--teinte); }
 button, input, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
 a, button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -89,7 +103,7 @@ h2 { font-size: 1.18rem; line-height: 1.25; font-weight: 700; letter-spacing: -.
 .ligne, .coche { position: relative; display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 14px 20px; text-align: left; }
 .groupe > * + *::before { content: ""; position: absolute; top: 0; left: calc(36px + 1.65rem); right: 20px; border-top: 1px solid var(--trait); }
 .groupe :focus-visible { outline-offset: -4px; border-radius: 22px; }
-.ligne > svg { width: 1.65rem; color: var(--sauge); }
+.ligne > svg { width: 1.65rem; color: var(--teinte); }
 .nom { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ligne .nom { min-width: min-content; overflow-wrap: break-word; }
 .detail { display: block; color: var(--discret); font-size: .88rem; }

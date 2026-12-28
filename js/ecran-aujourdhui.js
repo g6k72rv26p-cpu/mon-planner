@@ -52,7 +52,7 @@
       semaine(date, aujourdhui, allerAuJour));
   };
 
-  const ouvrirSommeil = (date) => feuille("Sommeil", () => {
+  const ouvrirSommeil = (date) => feuille("Sommeil", "indigo", () => {
     const s = { ...lireJour(date).sommeil };
     const duree = el("p", { class: "duree", "aria-live": "polite" });
     const montrerDuree = () => { duree.textContent = Logique.texteDuree(Logique.dureeSommeil(s.coucher, s.lever)); };
@@ -76,7 +76,7 @@
     ];
   }, "ouvrir-sommeil");
 
-  const ouvrirJournal = (date) => feuille("Journal", () => {
+  const ouvrirJournal = (date) => feuille("Journal", "orange", () => {
     enregistrerJournal();
     const jour = lireJour(date);
     return [
@@ -104,8 +104,8 @@
     return el("section", {},
       el("div", { class: "titre large" }, el("h2", {}, "Ma journée")),
       el("div", { class: "groupe" },
-        ligne({ cle: "ouvrir-sommeil", ic: "lune", titre: "Sommeil", valeur: nuit || "À noter", ouvre: true, onclick: () => ouvrirSommeil(date) }),
-        ligne({ cle: "ouvrir-journal", ic: "crayon", titre: "Journal", valeur: journal || "À écrire", ouvre: true, onclick: () => ouvrirJournal(date) })));
+        ligne({ cle: "ouvrir-sommeil", ic: "lune", teinte: "indigo", titre: "Sommeil", valeur: nuit || "À noter", ouvre: true, onclick: () => ouvrirSommeil(date) }),
+        ligne({ cle: "ouvrir-journal", ic: "crayon", teinte: "orange", titre: "Journal", valeur: journal || "À écrire", ouvre: true, onclick: () => ouvrirJournal(date) })));
   };
 
   const mauvaisJour = (date, jour, habitudes) => {
@@ -136,7 +136,7 @@
           ? prevues.map((h) => caseHabitude(date, jour, h))
           : el("p", { class: "vide" }, "Rien de prévu ce jour-là. Profite.")),
       el("div", { class: "groupe" }, ligne({
-        cle: "mauvais-jour", ic: "feuille", titre: "Mauvais jour", detail: "Alléger la journée, sans rien perdre",
+        cle: "mauvais-jour", ic: "feuille", teinte: "rose", titre: "Mauvais jour", detail: "Alléger la journée, sans rien perdre",
         onclick: () => {
           const m = Logique.preparerMauvaisJour(toutes, jour, date, Contenu.petitesActions);
           Donnees.modifier("jours", date, { mauvaisJour: m });
