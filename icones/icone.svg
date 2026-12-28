@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="cuir" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#5c4630"/><stop offset="1" stop-color="#2b2116"/></radialGradient>
+    <linearGradient id="or" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0cf85"/><stop offset="1" stop-color="#b8862b"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf6e3"/><stop offset="1" stop-color="#ead7a8"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#cuir)"/>
+  <rect x="34" y="34" width="444" height="444" rx="72" fill="none" stroke="url(#or)" stroke-width="7"/>
+  <rect x="50" y="50" width="412" height="412" rx="60" fill="none" stroke="#d9b25f" stroke-opacity=".5" stroke-width="3"/>
+  <path d="M100 178v190c52-18 108-14 156 14 48-28 104-32 156-14V178z" fill="#8a2b1f"/>
+  <path d="M256 180c-40-28-90-34-140-20v186c50-12 100-6 140 20z" fill="url(#page)"/>
+  <path d="M256 180c40-28 90-34 140-20v186c-50-12-100-6-140 20z" fill="url(#page)"/>
+  <path d="M256 180v186" stroke="#b9975a" stroke-width="5"/>
+  <path d="m148 256 24 26 46-54" fill="none" stroke="#34592f" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M296 322c30-4 8-34 36-40s4-34 34-42" fill="none" stroke="#8a2b1f" stroke-width="9" stroke-linecap="round" stroke-dasharray="1 17"/>
+  <path d="m356 196 20 20m0-20-20 20" stroke="#8a2b1f" stroke-width="10" stroke-linecap="round"/>
+  <path d="m256 84 11 27 29 2-22 19 7 29-25-16-25 16 7-29-22-19 29-2z" fill="url(#or)"/>
+</svg>

@@ -83,4 +83,11 @@
   Donnees.premiereOuverture();
   Donnees.abonner(dessiner);
   dessiner();
+
+  // En ligne seulement : ouverture hors connexion, et demande au navigateur de ne pas effacer les données.
+  if (location.protocol.startsWith("http")) {
+    if (!document.querySelector('link[rel="manifest"]')) document.head.append(el("link", { rel: "manifest", href: "manifest.webmanifest" }));
+    navigator.serviceWorker?.register("sw.js").catch(() => {});
+    navigator.storage?.persist?.().catch(() => {});
+  }
 })();

@@ -8,8 +8,13 @@
   <meta name="theme-color" content="#0e1528" media="(prefers-color-scheme: dark)">
   <meta name="robots" content="noindex">
   <!-- La page ne peut envoyer de données qu'à l'API de Jarvis. -->
-  <meta http-equiv="Content-Security-Policy" content="connect-src https://api.anthropic.com; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="connect-src https://api.anthropic.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Mon planner</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Planner">
+  <link rel="icon" href="icones/icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icones/icone-180.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
