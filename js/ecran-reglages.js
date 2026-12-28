@@ -41,11 +41,11 @@
 
   const jarvis = () => {
     const presente = Boolean(Jarvis.cle());
-    const cle = el("input", { type: "password", autocomplete: "off", spellcheck: "false", placeholder: "sk-ant-…" });
+    const cle = el("input", { type: "password", autocomplete: "off", spellcheck: "false", placeholder: "Clé Gemini ou Claude" });
     const erreur = el("p", { class: "erreur", role: "alert" });
     const enregistrer = () => {
       const texte = cle.value.trim();
-      if (!Jarvis.cleValide(texte)) { erreur.textContent = "Cette clé n'a pas la bonne forme. Elle commence par sk-ant- et ne doit pas être une clé d'administration."; return; }
+      if (!Jarvis.cleValide(texte)) { erreur.textContent = "Cette clé n'a pas la bonne forme. Une clé Gemini commence par AIza ou AQ., une clé Claude par sk-ant-."; return; }
       Jarvis.garderCle(texte);
       Donnees.prevenir();
       message("Clé enregistrée sur cet appareil.");
@@ -53,11 +53,11 @@
     cle.addEventListener("input", () => { erreur.textContent = ""; });
     return el("section", { class: "carte colonne prune" },
       el("h2", {}, "Jarvis"),
-      el("p", {}, "Tes demandes et les données utiles pour y répondre sont envoyées à l'API Claude d'Anthropic, payante à l'usage. Ton livre, ton humeur et ta bourse ne sont lus qu'avec ton accord, à chaque demande."),
+      el("p", {}, "Tes demandes et les données utiles pour y répondre sont envoyées à l'IA dont tu donnes la clé. Ton livre, ton humeur et ta bourse ne sont lus qu'avec ton accord, à chaque demande."),
       presente
-        ? [el("p", {}, "Une clé est enregistrée sur cet appareil."),
+        ? [el("p", {}, `Une clé est enregistrée sur cet appareil. IA utilisée : ${Jarvis.service()?.nom ?? "inconnue"}.`),
            el("label", {}, "Modèle", el("select", { "data-cle": "modele-jarvis", onchange: (e) => Donnees.modifier("reglages", "jarvis", { modele: e.target.value }) },
-             Jarvis.MODELES.map(([id, nom]) => el("option", { value: id, selected: id === Jarvis.modele() }, nom)))),
+             Jarvis.modeles().map(([id, nom]) => el("option", { value: id, selected: id === Jarvis.modele() }, nom)))),
            el("button", { type: "button", class: "lien danger", "data-cle": "oublier-cle", onclick: () => {
              EcranJarvis.recommencer();
              Jarvis.oublierCle();
@@ -65,10 +65,11 @@
              message("Clé supprimée de cet appareil.");
            } }, "Supprimer la clé")]
         : [el("ol", { class: "etapes" },
-             el("li", {}, "Crée un compte sur platform.claude.com et ajoute un petit crédit."),
-             el("li", {}, "Fixe une limite de dépense mensuelle."),
-             el("li", {}, "Crée une clé réservée à cette application, puis colle-la ici.")),
+             el("li", {}, "Pour Gemini, crée une clé sur aistudio.google.com. Pour Claude, sur platform.claude.com, avec un petit crédit."),
+             el("li", {}, "Si le compte est payant, fixe une limite de dépense mensuelle."),
+             el("li", {}, "Réserve cette clé à Mon planner, puis colle-la ici.")),
            el("label", {}, "Clé d'accès", cle), erreur,
+           el("p", { class: "discret" }, "Avec l'offre gratuite de Gemini, hors Espace économique européen, Suisse et Royaume-Uni, Google peut réutiliser tes demandes et les faire relire."),
            el("p", { class: "discret" }, "La clé reste dans ce navigateur et n'entre jamais dans l'export. Une personne qui a accès à ton navigateur peut la lire : n'en mets pas sur un appareil partagé."),
            el("div", { class: "boutons" }, el("button", { type: "button", class: "bouton", "data-cle": "garder-cle", onclick: enregistrer }, "Enregistrer la clé"))]);
   };

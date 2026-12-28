@@ -17,7 +17,7 @@ const sortie = process.argv[2];
     p.setDefaultTimeout(4000);
     const erreurs = [];
     p.on("pageerror", (e) => erreurs.push(e.message));
-    p.on("console", (m) => m.type() === "error" && !/status of 401|example\.com/.test(m.text()) && erreurs.push(m.text()));
+    p.on("console", (m) => m.type() === "error" && !/status of 40[01]|example\.com/.test(m.text()) && erreurs.push(m.text()));
     await p.clock.install({ time: new Date("2026-12-28T08:00:00+01:00") });
     await p.goto(page0);
     const verifierLargeur = async (nom) => {
@@ -427,6 +427,48 @@ const sortie = process.argv[2];
     assert.equal(await p.locator("dialog .erreur, .proposition").count(), 0);
     await terminer();
     await p.unroute("https://api.anthropic.com/**");
+
+    // La même chose avec une clé Gemini : le service change avec la clé
+    recues.length = 0;
+    await p.route("https://generativelanguage.googleapis.com/**", async (route) => {
+      recues.push({ url: route.request().url(), entetes: route.request().headers(), corps: route.request().postDataJSON() });
+      const r = file.shift();
+      await route.fulfill({ status: r.error?.code ?? 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify(r) });
+    });
+    const gemini = (...parts) => ({ candidates: [{ finishReason: "STOP", content: { role: "model", parts } }] });
+    await p.evaluate(() => { location.hash = "reglages"; });
+    await p.getByRole("button", { name: "Supprimer la clé" }).click();
+    assert.equal(await p.evaluate(() => Jarvis.cle()), null);
+    await p.getByLabel("Clé d'accès").fill("AIzaSyCleDeTest0123456789abcdefghijklm");
+    await p.getByRole("button", { name: "Enregistrer la clé" }).click();
+    await p.getByText("IA utilisée : Gemini, de Google").waitFor();
+    await p.getByLabel("Modèle").selectOption("gemini-3.5-flash-lite");
+    await verifierLargeur("reglages-gemini");
+    await p.getByRole("button", { name: "Parler à Jarvis" }).click();
+    const signes = [{ text: "je réfléchis", thought: true }, { functionCall: { id: "g1", name: "lire_prive", args: { sujets: ["journal"], debut: "2026-12-28", fin: "2026-12-28" } }, thoughtSignature: "sig" }, { functionCall: { name: "ajouter_courses", args: { articles: ["Miel"] } } }];
+    await demande("Lis et ajoute du miel", gemini(...signes), gemini({ text: "C'est " }, { text: "fait." }));
+    await p.getByRole("heading", { name: "Lire ton livre ?" }).waitFor();
+    assert.ok(!JSON.stringify(recues).includes("Première ligne"));
+    await p.getByRole("button", { name: "Refuser" }).click();
+    await p.getByRole("button", { name: "Ajouter", exact: true }).click();
+    await p.getByText("C'est fait.", { exact: true }).waitFor();
+    assert.equal(await p.getByText("je réfléchis").count(), 0);
+    assert.ok((await p.evaluate(() => Donnees.lister("courses").map((c) => c.nom))).includes("Miel"));
+    assert.match(recues[0].url, /models\/gemini-3\.5-flash-lite:generateContent$/);
+    assert.equal(recues[0].entetes["x-goog-api-key"], "AIzaSyCleDeTest0123456789abcdefghijklm");
+    assert.equal(recues[0].corps.tools[0].functionDeclarations.length, 7);
+    assert.deepEqual(recues[1].corps.contents[1], { role: "model", parts: signes }); // signatures renvoyées telles quelles
+    assert.deepEqual(recues[1].corps.contents[2], { role: "user", parts: [
+      { functionResponse: { id: "g1", name: "lire_prive", response: { result: "L'utilisateur a refusé." } } },
+      { functionResponse: { name: "ajouter_courses", response: { result: "Articles ajoutés." } } }] });
+    await demande("Merci", { promptFeedback: { blockReason: "SAFETY" } });
+    await p.getByText("Jarvis ne peut pas répondre à cette demande").waitFor();
+    assert.deepEqual(recues[2].corps.contents.map((c) => c.role), ["user", "model", "user"]);
+    assert.ok(!JSON.stringify(recues[2].corps.contents).includes("functionCall"));
+    await demande("Encore", { error: { code: 400, status: "INVALID_ARGUMENT", details: [{ reason: "API_KEY_INVALID" }] } });
+    await p.getByText("La clé d'accès n'est pas acceptée").waitFor();
+    await terminer();
+    await p.unroute("https://generativelanguage.googleapis.com/**");
     await onglet("Jour").click();
 
     // Export, effacement, import : identique
@@ -436,7 +478,7 @@ const sortie = process.argv[2];
     const avant = await p.evaluate(() => Donnees.toutLire());
     const [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Exporter" }).click()]);
     const fichier = await dl.path();
-    assert.ok(!fs.readFileSync(fichier, "utf8").includes("sk-ant"), "la clé ne doit pas être exportée");
+    assert.ok(!/sk-ant|AIza/.test(fs.readFileSync(fichier, "utf8")), "la clé ne doit pas être exportée");
     await p.evaluate(() => localStorage.clear());
     await p.reload();
     await p.locator("#fichier-import").setInputFiles({ name: "abime.json", mimeType: "application/json", buffer: Buffer.from("{oups") });

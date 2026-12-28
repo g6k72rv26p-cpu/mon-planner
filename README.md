@@ -20,7 +20,7 @@ Une modification de `main` est en ligne une ou deux minutes plus tard. `sw.js` p
 Le code est public, tes données non : elles restent dans le navigateur de chaque appareil.
 
 ## Jarvis
-`js/jarvis.js` parle à l'API Claude (consigne, outils, règles d'accord), `js/ecran-jarvis.js` affiche la conversation.
+`js/jarvis.js` parle à l'API Gemini ou Claude, selon la clé (consigne, outils, règles d'accord, modèles proposés), `js/ecran-jarvis.js` affiche la conversation.
 La clé se colle dans Réglages. Elle reste dans le navigateur : ne l'écris jamais dans un fichier de ce dossier.
 
 ## Tests

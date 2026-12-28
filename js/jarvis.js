@@ -1,8 +1,6 @@
-// Jarvis, sans affichage : la clé, les outils proposés à l'IA et l'échange avec l'API Claude.
+// Jarvis, sans affichage : la clé, les outils proposés à l'IA et l'échange avec l'API de Google (Gemini) ou d'Anthropic (Claude).
 // Règles : rien n'est modifié sans confirmation ; journal, humeur et finances demandent un accord à chaque demande.
 (() => {
-  const ADRESSE = "https://api.anthropic.com/v1/messages";
-  const MODELES = [["claude-haiku-5-5", "Haiku 5.5, le plus économique"], ["claude-sonnet-5-6", "Sonnet 5.6, l'intermédiaire"], ["claude-opus-5-6", "Opus 5.6, le plus capable"]];
   const ETAPES_MAX = 8; // allers-retours pour une même demande
   const MEMOIRE = 20; // messages gardés dans la conversation
 
@@ -11,10 +9,14 @@
   const cle = () => localStorage.getItem(CLE);
   const garderCle = (texte) => localStorage.setItem(CLE, texte);
   const oublierCle = () => localStorage.removeItem(CLE);
-  const cleValide = (texte) => /^sk-ant-(?!admin)[\w-]{16,}$/.test(texte);
+  // La forme de la clé dit à quel service elle appartient.
+  const serviceDe = (texte) => Object.values(SERVICES).find((x) => x.forme.test(texte ?? "")) ?? null;
+  const service = () => serviceDe(cle());
+  const cleValide = (texte) => serviceDe(texte) !== null;
+  const modeles = () => service()?.modeles ?? [];
   const modele = () => {
     const choisi = Donnees.lire("reglages", "jarvis")?.modele;
-    return MODELES.some(([id]) => id === choisi) ? choisi : MODELES[0][0];
+    return modeles().some(([id]) => id === choisi) ? choisi : modeles()[0]?.[0];
   };
 
   const CONSIGNE = `Tu es Jarvis, l'assistant de « Mon planner », l'application personnelle de l'utilisateur. Tu réponds en français, tu le tutoies, et tu écris court : une à quatre phrases simples, sans Markdown.
@@ -214,29 +216,92 @@ Pour un problème de santé ou d'argent sérieux, conseille de voir un professio
   };
 
   // --- Échange ---
+  const REESSAYER = "La réponse de l'IA est incomplète. Réessaie.";
+  const REFUS = "Jarvis ne peut pas répondre à cette demande. Essaie de la formuler autrement.";
+  const TROP_LONG = "La réponse était trop longue. Demande une chose à la fois.";
   const ERREURS = {
     400: "La demande a été refusée par le service. Commence une nouvelle conversation, puis réessaie.",
     401: "La clé d'accès n'est pas acceptée. Vérifie-la dans Réglages.",
-    402: "Le compte n'a plus de crédit. Recharge-le sur platform.claude.com.",
+    402: "Le compte n'a plus de crédit. Recharge-le, puis réessaie.",
     403: "Cette clé n'a pas le droit d'utiliser ce service.",
     404: "Ce modèle n'est pas disponible avec ta clé. Choisis-en un autre dans Réglages.",
     413: "La demande est trop longue. Commence une nouvelle conversation.",
-    429: "Trop de demandes, ou limite de dépense atteinte. Réessaie plus tard.",
+    429: "Trop de demandes, ou limite d'utilisation atteinte. Réessaie plus tard.",
   };
-  const appeler = async (messages, signal) => {
-    let r;
+
+  // Chaque service traduit la conversation dans son format.
+  // lire() renvoie { texte, appels: [{ id, nom, entree }], tour } ou lève une erreur ; « tour » est renvoyé tel quel au service.
+  const SERVICES = {
+    gemini: {
+      nom: "Gemini, de Google",
+      forme: /^(AIza[\w-]{30,}|AQ\.[\w.-]{20,})$/,
+      modeles: [["gemini-3.8-flash", "Gemini 3.8 Flash, le plus capable"], ["gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite, le plus léger"]],
+      message: (role, textes) => ({ role: role === "user" ? "user" : "model", parts: textes.map((text) => ({ text })) }),
+      requete: (messages) => ({
+        adresse: `https://generativelanguage.googleapis.com/v1beta/models/${modele()}:generateContent`,
+        entetes: { "x-goog-api-key": cle() },
+        corps: {
+          systemInstruction: { parts: [{ text: CONSIGNE }] }, contents: messages, store: false, generationConfig: { maxOutputTokens: 16000 },
+          tools: [{ functionDeclarations: outils().map((o) => ({ name: o.name, description: o.description, parametersJsonSchema: o.input_schema })) }],
+        },
+      }),
+      lire: (r) => {
+        const candidat = r.candidates?.[0];
+        const fin = candidat?.finishReason;
+        if (r.promptFeedback?.blockReason || ["SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "RECITATION"].includes(fin)) throw new Error(REFUS);
+        if (fin === "MAX_TOKENS") throw new Error(TROP_LONG);
+        if (fin !== "STOP") throw new Error(REESSAYER);
+        const parties = candidat.content?.parts ?? [];
+        return {
+          texte: parties.filter((x) => x.text && !x.thought).map((x) => x.text).join("").trim(),
+          appels: parties.filter((x) => x.functionCall).map(({ functionCall: f }) => ({ id: f.id, nom: f.name, entree: f.args })),
+          tour: candidat.content,
+        };
+      },
+      resultats: (liste) => ({ role: "user", parts: liste.map(({ id, nom, contenu, erreur }) => ({ functionResponse: { ...(id ? { id } : {}), name: nom, response: erreur ? { error: contenu } : { result: contenu } } })) }),
+      erreur: (statut, corps) => {
+        const raisons = (corps?.error?.details ?? []).map((d) => d.reason);
+        if (raisons.includes("API_KEY_INVALID")) return ERREURS[401];
+        if (corps?.error?.status === "FAILED_PRECONDITION") return "Google n'accepte pas cette clé sans facturation. Vérifie le compte sur aistudio.google.com.";
+        return ERREURS[statut];
+      },
+    },
+    claude: {
+      nom: "Claude, d'Anthropic",
+      forme: /^sk-ant-(?!admin)[\w-]{16,}$/,
+      modeles: [["claude-haiku-5-5", "Haiku 5.5, le plus économique"], ["claude-sonnet-5-6", "Sonnet 5.6, l'intermédiaire"], ["claude-opus-5-6", "Opus 5.6, le plus capable"]],
+      message: (role, textes) => ({ role, content: textes.map((text) => ({ type: "text", text })) }),
+      requete: (messages) => ({
+        adresse: "https://api.anthropic.com/v1/messages",
+        entetes: { "x-api-key": cle(), "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" },
+        corps: { model: modele(), max_tokens: 16000, output_config: { effort: "medium" }, system: CONSIGNE, tools: outils(), messages },
+      }),
+      lire: (r) => {
+        if (r.stop_reason === "refusal") throw new Error(REFUS);
+        if (r.stop_reason === "max_tokens") throw new Error(TROP_LONG);
+        return {
+          texte: r.content.filter((x) => x.type === "text").map((x) => x.text).join("\n").trim(),
+          appels: r.stop_reason === "tool_use" ? r.content.filter((x) => x.type === "tool_use").map((x) => ({ id: x.id, nom: x.name, entree: x.input })) : [],
+          tour: { role: "assistant", content: r.content },
+        };
+      },
+      resultats: (liste) => ({ role: "user", content: liste.map(({ id, contenu, erreur }) => ({ type: "tool_result", tool_use_id: id, content: contenu, ...(erreur ? { is_error: true } : {}) })) }),
+      erreur: (statut) => ERREURS[statut],
+    },
+  };
+
+  const appeler = async (ia, messages, signal) => {
+    const { adresse, entetes, corps } = ia.requete(messages);
+    let r, reponse;
     try {
-      r = await fetch(ADRESSE, {
-        method: "POST", signal,
-        headers: { "content-type": "application/json", "x-api-key": cle(), "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" },
-        body: JSON.stringify({ model: modele(), max_tokens: 16000, output_config: { effort: "medium" }, system: CONSIGNE, tools: outils(), messages }),
-      });
-      if (r.ok) return await r.json();
+      r = await fetch(adresse, { method: "POST", signal, headers: { "content-type": "application/json", ...entetes }, body: JSON.stringify(corps) });
+      reponse = await r.json().catch((e) => { if (r.ok || e.name === "AbortError") throw e; return null; });
     } catch (e) {
       if (e.name === "AbortError") throw e;
       throw new Error("Pas de réponse. Vérifie ta connexion, puis réessaie.");
     }
-    throw new Error(ERREURS[r.status] ?? "Le service est indisponible pour le moment. Réessaie dans quelques minutes.");
+    if (!r.ok) throw new Error(ia.erreur(r.status, reponse) ?? "Le service est indisponible pour le moment. Réessaie dans quelques minutes.");
+    return ia.lire(reponse);
   };
 
   // Conversation en mémoire seulement : elle disparaît quand l'application se ferme.
@@ -245,42 +310,38 @@ Pour un problème de santé ou d'argent sérieux, conseille de voir un professio
   let actions = []; // actions confirmées ou refusées, à rappeler à la demande suivante
   const oublier = () => { memoire = []; actions = []; };
 
-  const texteDe = (contenu) => contenu.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
-
   // dire(texte) affiche une réponse ; demander(carte) attend le choix et renvoie true ou false ; montrer(fichier) donne un fichier.
   const demanderAJarvis = async (question, { aujourdhui, dire, demander, montrer, signal }) => {
     const heure = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
     const contexte = [`Nous sommes le ${jourLisible(aujourdhui).toLowerCase()} (${aujourdhui}), il est ${heure}.`,
       actions.length && `Depuis la dernière demande : ${actions.join(" ; ")}.`].filter(Boolean).join(" ");
-    const demande = { role: "user", content: [{ type: "text", text: `<contexte>${contexte}</contexte>` }, { type: "text", text: question }] };
+    const ia = service();
     const rappelees = actions.length;
-    const messages = [...memoire, demande];
+    const messages = [...memoire.map(([role, texte]) => ia.message(role, [texte])), ia.message("user", [`<contexte>${contexte}</contexte>`, question])];
     const dits = [];
     const parler = (t) => { if (t) { dits.push(t); dire(t); } };
 
     for (let i = 0; i < ETAPES_MAX; i += 1) {
-      const reponse = await appeler(messages, signal);
-      if (reponse.stop_reason === "refusal") throw new Error("Jarvis ne peut pas répondre à cette demande. Essaie de la formuler autrement.");
-      if (reponse.stop_reason === "max_tokens") throw new Error("La réponse était trop longue. Demande une chose à la fois.");
-      parler(texteDe(reponse.content));
-      if (reponse.stop_reason !== "tool_use") {
+      const { texte: dit, appels, tour } = await appeler(ia, messages, signal);
+      parler(dit);
+      if (!appels.length) {
         if (!dits.length) parler("Je n'ai pas de réponse à te donner. Peux-tu préciser ?");
-        memoire = [...memoire, { role: "user", content: question }, { role: "assistant", content: dits.join("\n") }].slice(-MEMOIRE);
+        memoire = [...memoire, ["user", question], ["assistant", dits.join("\n")]].slice(-MEMOIRE);
         actions = actions.slice(rappelees);
         return;
       }
       // Tous les résultats repartent ensemble, dans un seul message.
-      const resultats = await Promise.all(reponse.content.filter((b) => b.type === "tool_use").map(async (b) => {
-        const resultat = (content, erreur = false) => ({ type: "tool_result", tool_use_id: b.id, content, ...(erreur ? { is_error: true } : {}) });
+      const resultats = await Promise.all(appels.map(async ({ id, nom, entree }) => {
+        const resultat = (contenu, erreur = false) => ({ id, nom, contenu, erreur });
         let carte;
         try {
-          exiger(Object.hasOwn(PREPARER, b.name), "Outil inconnu.");
-          carte = PREPARER[b.name](b.input ?? {}, aujourdhui);
+          exiger(Object.hasOwn(PREPARER, nom), "Outil inconnu.");
+          carte = PREPARER[nom](entree ?? {}, aujourdhui);
           if (carte.lire) return resultat(carte.lire());
         } catch (e) { return resultat(e.message, true); }
         if (!await demander(carte)) {
           if (signal.aborted) throw new DOMException("Arrêté", "AbortError");
-          if (b.name !== "lire_prive") actions.push(`action refusée par l'utilisateur (${carte.titre})`);
+          if (nom !== "lire_prive") actions.push(`action refusée par l'utilisateur (${carte.titre})`);
           return resultat("L'utilisateur a refusé.");
         }
         const { reponse: suite, resume, fichier } = carte.faire();
@@ -288,10 +349,10 @@ Pour un problème de santé ou d'argent sérieux, conseille de voir un professio
         if (fichier) montrer(fichier, carte);
         return resultat(suite);
       }));
-      messages.push({ role: "assistant", content: reponse.content }, { role: "user", content: resultats });
+      messages.push(tour, ia.resultats(resultats));
     }
     throw new Error("Cette demande est trop longue pour moi. Essaie en plusieurs fois.");
   };
 
-  globalThis.Jarvis = { MODELES, modele, cle, garderCle, oublierCle, cleValide, demander: demanderAJarvis, oublier };
+  globalThis.Jarvis = { service, modeles, modele, cle, garderCle, oublierCle, cleValide, demander: demanderAJarvis, oublier };
 })();
