@@ -72,7 +72,7 @@
   addEventListener("storage", (e) => { if (e.key === null || e.key.startsWith(PREFIXE)) prevenir(); });
 
   globalThis.Donnees = {
-    lire, lister, modifier, toutLire, toutRemplacer, premiereOuverture,
-    abonner: (f) => abonnes.add(f),
+    lire, lister, modifier, toutLire, toutRemplacer, premiereOuverture, prevenir,
+    abonner: (f) => { abonnes.add(f); return () => abonnes.delete(f); },
   };
 })();

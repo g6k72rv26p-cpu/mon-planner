@@ -1,6 +1,6 @@
 // Export et import de toutes les données.
 (() => {
-  const { el, message, dialogue } = Interface;
+  const { el, icone, message, dialogue } = Interface;
 
   const exporter = () => {
     EcranAujourdhui.enregistrerJournal();
@@ -42,6 +42,7 @@
   const afficher = () => {
     const champ = el("input", { type: "file", accept: ".json,application/json", hidden: true, id: "fichier-import", onchange: (e) => importer(e.target) });
     return [
+      el("a", { class: "lien retour", href: "#aujourdhui", "data-cle": "retour" }, icone("gauche"), "Aujourd'hui"),
       el("header", { class: "entete" }, el("h1", {}, "Réglages")),
       el("section", { class: "carte colonne" },
         el("h2", {}, "Mes données"),

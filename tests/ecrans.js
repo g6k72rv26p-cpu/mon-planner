@@ -8,10 +8,13 @@ const page0 = process.env.PAGE || "file://" + path.resolve(__dirname, "../index.
 const sortie = process.argv[2];
 
 (async () => {
+  if (sortie) fs.mkdirSync(sortie, { recursive: true });
   const nav = await chromium.launch();
-  for (const [largeur, hauteur] of [[390, 844], [1440, 900]]) {
+  // Les deux formats sont indépendants : ils tournent en même temps.
+  await Promise.all([[390, 844], [1440, 900]].map(async ([largeur, hauteur]) => {
     const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, locale: "fr-FR", timezoneId: "Europe/Paris", hasTouch: largeur < 500 });
     const p = await ctx.newPage();
+    p.setDefaultTimeout(8000);
     const erreurs = [];
     p.on("pageerror", (e) => erreurs.push(e.message));
     p.on("console", (m) => m.type() === "error" && erreurs.push(m.text()));
@@ -19,28 +22,45 @@ const sortie = process.argv[2];
     await p.goto(page0);
     const verifierLargeur = async (nom) => {
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `débordement : ${nom}`);
-      const sortis = await p.evaluate(() => [...document.querySelectorAll(".carte")].flatMap((c) =>
+      const sortis = await p.evaluate(() => [...document.querySelectorAll(".carte, .groupe, #onglets")].flatMap((c) =>
         [...c.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > c.getBoundingClientRect().right).map((e) => e.className || e.tagName)));
       assert.deepEqual(sortis, [], `sort de sa carte : ${nom}`);
+      const coupes = await p.evaluate(() => [...document.querySelectorAll("h1, .ligne .nom")].filter((e) => !e.querySelector(".detail") && !e.textContent.includes(" "))
+        .filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; }).map((e) => e.textContent));
+      assert.deepEqual(coupes, [], `mot coupé : ${nom}`);
       if (sortie) await p.screenshot({ path: `${sortie}/${largeur}-${nom}.png`, fullPage: true });
     };
     const eau = () => p.getByRole("checkbox", { name: "Boire un verre d'eau au réveil" });
+    const onglet = (nom) => p.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: nom });
+    const ouvrir = (nom) => p.getByRole("button", { name: new RegExp(`^${nom}`) }).click();
+    const terminer = () => p.getByRole("button", { name: "Terminé" }).click();
     const coche = async (l) => (await l.getAttribute("aria-checked")) === "true";
 
     // Cocher en un geste, puis recharger
     assert.equal(await p.getByRole("checkbox").count(), 3);
     await eau().click();
-    await p.getByRole("button", { name: "Bien", exact: true }).first().click();
+    await ouvrir("Sommeil");
+    await p.getByRole("button", { name: "Bien", exact: true }).click();
+    assert.equal(await p.getByRole("button", { name: "Bien", exact: true }).getAttribute("aria-pressed"), "true");
     await p.getByLabel("Coucher").fill("23:15");
     await p.getByLabel("Lever", { exact: true }).fill("06:45");
     assert.equal(await p.locator(".duree").textContent(), "7 h 30");
+    await verifierLargeur("feuille-sommeil");
+    await terminer();
+    await p.locator('[data-cle="ouvrir-sommeil"]', { hasText: "7 h 30" }).waitFor();
+    assert.equal(await p.evaluate(() => document.activeElement.dataset.cle), "ouvrir-sommeil");
+    await ouvrir("Journal");
     await p.getByRole("button", { name: "Ça va" }).click();
     await p.getByLabel("Journal du jour").fill("Première ligne\n<b>et une autre</b> 🌿");
-    await verifierLargeur("aujourdhui");
     await p.reload(); // juste après la frappe : rien ne doit se perdre
     assert.ok(await coche(eau()));
+    await verifierLargeur("aujourdhui");
+    await ouvrir("Journal");
     assert.equal(await p.getByLabel("Journal du jour").inputValue(), "Première ligne\n<b>et une autre</b> 🌿");
+    await p.keyboard.press("Escape");
+    await ouvrir("Sommeil");
     assert.equal(await p.getByLabel("Coucher").inputValue(), "23:15");
+    await terminer();
 
     // Mauvais jour, puis annulation
     await p.getByRole("button", { name: "Mauvais jour" }).click();
@@ -52,14 +72,22 @@ const sortie = process.argv[2];
     assert.equal(await p.getByRole("checkbox").count(), 3);
     assert.ok(await coche(eau()));
 
+    // Semaine : jours à venir bloqués, semaine d'avant, retour
+    assert.ok(await p.getByRole("button", { name: /^Mardi 29 décembre/ }).isDisabled());
+    assert.ok(await p.getByRole("button", { name: "Semaine suivante" }).isDisabled());
+    await p.getByRole("button", { name: "Semaine précédente" }).click();
+    await p.getByRole("button", { name: /^Lundi 21 décembre/ }).waitFor();
+    await p.getByRole("button", { name: "Revenir à aujourd'hui" }).click();
+    await p.getByRole("button", { name: /^Lundi 28 décembre, journée réussie/ }).waitFor();
+
     // Jour passé
-    await p.getByRole("button", { name: "Jour précédent" }).click();
+    await p.getByRole("button", { name: /^Dimanche 27 décembre/ }).click();
     assert.equal(await coche(eau()), false);
     await eau().click();
     await p.getByRole("button", { name: "Mauvais jour" }).click();
 
     // Grille du mois
-    await p.getByRole("link", { name: "Habitudes" }).click();
+    await onglet("Habitudes").click();
     await p.getByRole("heading", { name: "Habitudes", exact: true, level: 1 }).waitFor();
     await p.getByText("2 fois ce mois-ci").waitFor();
     await p.getByRole("button", { name: "Boire un verre d'eau au réveil, 26 décembre" }).click();
@@ -75,7 +103,7 @@ const sortie = process.argv[2];
     await p.getByRole("button", { name: "Enregistrer" }).click();
     await p.getByRole("button", { name: "Monter Bouger 5 minutes" }).click();
     await verifierLargeur("habitudes");
-    await p.getByRole("link", { name: "Aujourd'hui" }).click();
+    await onglet("Aujourd'hui").click();
     await p.getByRole("heading", { name: "Aujourd'hui", exact: true, level: 1 }).waitFor();
     assert.equal(await p.getByRole("checkbox").count(), 3);
     assert.equal(await p.getByRole("checkbox").first().textContent(), "Bouger 5 minutes");
@@ -96,8 +124,28 @@ const sortie = process.argv[2];
     await p.getByRole("button", { name: "Remplacer" }).click();
     assert.deepEqual(await p.evaluate(() => Donnees.toutLire()), avant);
 
+    // Texte doublé : rien ne déborde, et les cibles tactiles restent assez grandes
+    for (const ecran of ["Aujourd'hui", "Habitudes"]) {
+      await onglet(ecran).click();
+      await p.getByRole("heading", { name: ecran, exact: true, level: 1 }).waitFor();
+      const petites = await p.evaluate(() => [...document.querySelectorAll("button, a")]
+        .filter((e) => { const r = e.getBoundingClientRect(); return r.height < 43.5 || r.width < 40; }).map((e) => `${e.dataset.cle || e.textContent} ${e.getBoundingClientRect().width}x${e.getBoundingClientRect().height}`));
+      if (largeur < 500) assert.deepEqual(petites, [], `cibles trop petites : ${ecran}`);
+      await p.evaluate(() => { document.documentElement.style.fontSize = "34px"; });
+      await verifierLargeur(`grand-texte-${ecran === "Habitudes" ? "habitudes" : "aujourdhui"}`);
+      await p.evaluate(() => { document.documentElement.style.fontSize = ""; });
+    }
+
+    // Transparence réduite : plus de flou (le verre devient opaque)
+    const cdp = await ctx.newCDPSession(p);
+    const flou = () => p.evaluate(() => getComputedStyle(document.getElementById("onglets")).backdropFilter);
+    assert.match(await flou(), /blur/);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
+    assert.equal(await flou(), "none");
+    await cdp.send("Emulation.setEmulatedMedia", { features: [] });
+
     // Passage de minuit, appli ouverte
-    await p.getByRole("link", { name: "Aujourd'hui" }).click();
+    await onglet("Aujourd'hui").click();
     await p.getByRole("heading", { name: "Aujourd'hui", exact: true, level: 1 }).waitFor();
     await p.clock.setFixedTime(new Date("2026-12-29T00:01:00+01:00"));
     await p.clock.runFor(31000);
@@ -105,10 +153,10 @@ const sortie = process.argv[2];
     assert.equal(await p.getByRole("checkbox").count(), 4);
     assert.equal(await coche(eau()), false);
 
-    if (sortie) { await p.emulateMedia({ colorScheme: "dark" }); await p.screenshot({ path: `${sortie}/${largeur}-sombre.png`, fullPage: true }); }
+    if (sortie) { await p.emulateMedia({ colorScheme: "dark" }); await p.screenshot({ path: `${sortie}/${largeur}-sombre.png` }); await ouvrir("Journal"); await p.waitForTimeout(500); await p.screenshot({ path: `${sortie}/${largeur}-sombre-journal.png` }); }
     assert.deepEqual(erreurs, []);
     console.log(`${largeur} px : OK`);
     await ctx.close();
-  }
+  }));
   await nav.close();
 })().catch((e) => { console.error(e); process.exit(1); });

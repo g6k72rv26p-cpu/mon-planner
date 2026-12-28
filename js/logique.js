@@ -19,6 +19,12 @@
   };
   // 1 = lundi … 7 = dimanche
   const jourSemaine = (texte) => versDate(texte).getDay() || 7;
+  // Les 7 jours affichés en haut : aujourd'hui au milieu, puis de 7 en 7 vers le passé.
+  const semaineAutour = (date, aujourdhui) => {
+    const ecart = Math.round((versDate(date) - versDate(aujourdhui)) / 86400000);
+    const debut = ajouterJours(aujourdhui, Math.floor((ecart + 3) / 7) * 7 - 3);
+    return Array.from({ length: 7 }, (_, i) => ajouterJours(debut, i));
+  };
   const joursDuMois = (mois) => {
     const [a, m] = mois.split("-").map(Number);
     const total = new Date(a, m, 0, 12).getDate();
@@ -100,7 +106,7 @@
   };
 
   globalThis.Logique = {
-    versTexte, versDate, ajouterJours, ajouterMois, jourSemaine, joursDuMois, dateValide,
+    versTexte, versDate, ajouterJours, ajouterMois, jourSemaine, semaineAutour, joursDuMois, dateValide,
     dureeSommeil, texteDuree, trier, habitudesDuJour, estCochee, nombreDeFois, journeeReussie,
     preparerMauvaisJour, COLLECTIONS, creerExport, lireExport,
   };

@@ -44,3 +44,13 @@ test("export : relu à l'identique ; fichiers abîmés refusés", () => {
   refuse({ jours: { "2026-02-20": { humeur: 9 } } });
   refuse({ habitudes: { a: { nom: "x" } } });
 });
+test("semaine : aujourd'hui au milieu, stable quand on choisit un autre jour", () => {
+  const a = "2026-12-28";
+  const s = L.semaineAutour(a, a);
+  assert.equal(s.length, 7);
+  assert.deepEqual([s[0], s[3], s[6]], ["2026-12-25", a, "2026-12-31"]);
+  assert.deepEqual(L.semaineAutour("2026-12-25", a), s);
+  assert.equal(L.semaineAutour("2026-12-24", a)[6], "2026-12-24");
+  assert.equal(L.semaineAutour("2026-12-18", a)[0], "2026-12-18");
+  assert.equal(L.semaineAutour("2026-03-28", "2026-03-30")[3], "2026-03-30"); // changement d'heure
+});

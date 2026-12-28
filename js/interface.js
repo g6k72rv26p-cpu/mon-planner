@@ -17,6 +17,8 @@
     soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
     grille: '<rect x="3.5" y="4.5" width="17" height="16" rx="4"/><path d="M3.5 9.5h17M8.5 2.5v4M15.5 2.5v4M9 15l2 2 4-4"/>',
     reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    lune: '<path d="M20 14.5A8.500 8.500 0 1 1 9.500 4a6.800 6.800 0 0 0 10.500 10.500Z"/>',
+    crayon: '<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19 4 20ZM13 20h7"/>',
     gauche: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
     droite: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
     haut: '<path d="M5.5 14.5 12 8l6.5 6.5"/>',
@@ -70,6 +72,43 @@
     return d;
   };
 
+  // Ligne d'une liste : icône, titre, précision et valeur éventuelles.
+  const ligne = ({ cle, ic, titre, detail, valeur, ouvre, onclick }) =>
+    el("button", { type: "button", class: "ligne", "data-cle": cle, "aria-haspopup": ouvre ? "dialog" : null, onclick },
+      icone(ic),
+      el("span", { class: "nom" }, titre, detail && el("span", { class: "detail" }, detail)),
+      valeur && el("span", { class: "valeur" }, valeur),
+      ouvre && el("span", { class: "chevron" }, icone("droite")));
+
+  // Feuille qui se redessine quand une donnée change. Tout s'enregistre au fur et à mesure.
+  const feuille = (titre, construire, retour) => {
+    const corps = el("div", { class: "formulaire" });
+    const d = el("dialog", { class: "feuille", "aria-label": titre },
+      el("div", { class: "barre" }, el("h2", {}, titre),
+        el("button", { type: "button", class: "lien", onclick: () => d.close() }, "Terminé")),
+      corps);
+    const dessiner = () => {
+      const cle = corps.contains(document.activeElement) ? document.activeElement.dataset.cle : null;
+      corps.replaceChildren(...construire());
+      if (cle) corps.querySelector(`[data-cle="${CSS.escape(cle)}"]`)?.focus({ preventScroll: true });
+    };
+    const desabonner = Donnees.abonner(dessiner);
+    // Toucher à côté de la feuille la ferme.
+    d.addEventListener("click", (e) => {
+      const r = d.getBoundingClientRect();
+      if (e.target === d && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right)) d.close();
+    });
+    d.addEventListener("close", () => {
+      desabonner();
+      d.remove();
+      Donnees.prevenir();
+      document.querySelector(`[data-cle="${CSS.escape(retour)}"]`)?.focus({ preventScroll: true });
+    });
+    dessiner();
+    document.body.append(d);
+    d.showModal();
+  };
+
   const date = (texte, options) => {
     const t = Logique.versDate(texte).toLocaleDateString("fr-FR", options);
     return t.charAt(0).toUpperCase() + t.slice(1);
@@ -78,5 +117,5 @@
   const SOMMEIL = [["Mal", 0], ["Moyen", 2], ["Bien", 4]];
   const HUMEURS = [["Difficile", 0], ["Bof", 1], ["Ça va", 2], ["Bien", 3], ["Très bien", 4]];
 
-  globalThis.Interface = { el, icone, choixVisages, caseACocher, message, dialogue, date, SOMMEIL, HUMEURS };
+  globalThis.Interface = { el, icone, choixVisages, caseACocher, message, dialogue, ligne, feuille, date, SOMMEIL, HUMEURS };
 })();

@@ -1,13 +1,16 @@
 // Assemble les écrans et les redessine quand une donnée change.
 (() => {
   const { el, icone, message } = Interface;
-  const ONGLETS = [["aujourdhui", "Aujourd'hui", "soleil"], ["habitudes", "Habitudes", "grille"], ["reglages", "Réglages", "reglages"]];
+  // Un module n'apparaît ici que lorsqu'il fonctionne (5 onglets au plus).
+  // Habitudes quittera la barre à l'arrivée de Sport : on y accède aussi par « Suivi ».
+  const ONGLETS = [["aujourdhui", "Aujourd'hui", "soleil"], ["habitudes", "Habitudes", "grille"]];
+  const ECRANS = ["aujourdhui", "habitudes", "reglages"];
   const maintenant = () => Logique.versTexte(new Date());
 
   let aujourdhui = maintenant();
   let date = aujourdhui;
   let mois = aujourdhui.slice(0, 7);
-  const ecranActuel = () => ONGLETS.find(([id]) => id === location.hash.slice(1))?.[0] ?? "aujourdhui";
+  const ecranActuel = () => ECRANS.find((id) => id === location.hash.slice(1)) ?? "aujourdhui";
 
   const allerAuJour = (d) => {
     date = d;
@@ -21,7 +24,6 @@
     const zone = document.getElementById("ecran");
     const ecran = ecranActuel();
     const cleActive = document.activeElement?.dataset?.cle;
-    const resteOuvert = zone.querySelector("details")?.open;
 
     const contenu = {
       aujourdhui: () => EcranAujourdhui.afficher({ date, aujourdhui, allerAuJour }),
@@ -31,9 +33,10 @@
     zone.replaceChildren(...contenu);
     zone.dataset.ecran = ecran;
 
-    document.getElementById("onglets").replaceChildren(...ONGLETS.map(([id, texte, ic]) =>
+    document.getElementById("onglets").replaceChildren(el("p", {}, "Mon planner"), ...ONGLETS.map(([id, texte, ic]) =>
       el("a", {
-        href: `#${id}`, "data-cle": `onglet-${id}`, "aria-current": id === ecran ? "page" : null,
+        href: `#${id}`, "data-cle": `onglet-${id}`, // Réglages s'ouvre depuis Aujourd'hui : cet onglet reste donc allumé.
+        "aria-current": id === ecran ? "page" : id === "aujourdhui" && ecran === "reglages" ? "true" : null,
         // Toucher l'onglet ramène toujours au jour ou au mois en cours.
         onclick: () => {
           if (id === "aujourdhui") date = aujourdhui;
@@ -42,7 +45,6 @@
         },
       }, icone(ic), texte)));
 
-    if (resteOuvert) zone.querySelector("details")?.setAttribute("open", "");
     if (cleActive) document.querySelector(`[data-cle="${CSS.escape(cleActive)}"]`)?.focus({ preventScroll: true });
   };
 
