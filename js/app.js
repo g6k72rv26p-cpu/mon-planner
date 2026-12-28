@@ -1,0 +1,75 @@
+// Assemble les écrans et les redessine quand une donnée change.
+(() => {
+  const { el, icone, message } = Interface;
+  const ONGLETS = [["aujourdhui", "Aujourd'hui", "soleil"], ["habitudes", "Habitudes", "grille"], ["reglages", "Réglages", "reglages"]];
+  const maintenant = () => Logique.versTexte(new Date());
+
+  let aujourdhui = maintenant();
+  let date = aujourdhui;
+  let mois = aujourdhui.slice(0, 7);
+  const ecranActuel = () => ONGLETS.find(([id]) => id === location.hash.slice(1))?.[0] ?? "aujourdhui";
+
+  const allerAuJour = (d) => {
+    date = d;
+    if (ecranActuel() === "aujourdhui") dessiner();
+    else location.hash = "aujourdhui";
+  };
+  const allerAuMois = (m) => { mois = m; dessiner(); };
+
+  const dessiner = () => {
+    EcranAujourdhui.enregistrerJournal();
+    const zone = document.getElementById("ecran");
+    const ecran = ecranActuel();
+    const cleActive = document.activeElement?.dataset?.cle;
+    const resteOuvert = zone.querySelector("details")?.open;
+
+    const contenu = {
+      aujourdhui: () => EcranAujourdhui.afficher({ date, aujourdhui, allerAuJour }),
+      habitudes: () => EcranHabitudes.afficher({ mois, aujourdhui, allerAuMois, allerAuJour }),
+      reglages: () => EcranReglages.afficher(),
+    }[ecran]();
+    zone.replaceChildren(...contenu);
+    zone.dataset.ecran = ecran;
+
+    document.getElementById("onglets").replaceChildren(...ONGLETS.map(([id, texte, ic]) =>
+      el("a", {
+        href: `#${id}`, "data-cle": `onglet-${id}`, "aria-current": id === ecran ? "page" : null,
+        // Toucher l'onglet ramène toujours au jour ou au mois en cours.
+        onclick: () => {
+          if (id === "aujourdhui") date = aujourdhui;
+          if (id === "habitudes") mois = aujourdhui.slice(0, 7);
+          if (id === ecranActuel()) dessiner();
+        },
+      }, icone(ic), texte)));
+
+    if (resteOuvert) zone.querySelector("details")?.setAttribute("open", "");
+    if (cleActive) document.querySelector(`[data-cle="${CSS.escape(cleActive)}"]`)?.focus({ preventScroll: true });
+  };
+
+  // L'appli peut rester ouverte toute la nuit : on passe au nouveau jour.
+  const verifierJour = () => {
+    const jour = maintenant();
+    if (jour === aujourdhui) return;
+    if (date === aujourdhui) date = jour;
+    if (mois === aujourdhui.slice(0, 7)) mois = jour.slice(0, 7);
+    aujourdhui = jour;
+    dessiner();
+  };
+
+  addEventListener("hashchange", () => { dessiner(); scrollTo(0, 0); });
+  addEventListener("pagehide", EcranAujourdhui.enregistrerJournal);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) EcranAujourdhui.enregistrerJournal();
+    else verifierJour();
+  });
+  setInterval(verifierJour, 30000);
+  addEventListener("error", (e) => {
+    if (e.error?.name === "QuotaExceededError" || e.error?.name === "SecurityError") {
+      message("Impossible d'enregistrer sur cet appareil. Vérifie que la navigation privée est désactivée.");
+    }
+  });
+
+  Donnees.premiereOuverture();
+  Donnees.abonner(dessiner);
+  dessiner();
+})();

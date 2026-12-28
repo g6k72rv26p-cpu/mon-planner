@@ -1,0 +1,82 @@
+// Petits outils d'affichage partagés par les écrans.
+(() => {
+  // Crée un élément. Le texte est toujours inséré comme du texte, jamais comme du HTML.
+  const el = (balise, attributs = {}, ...enfants) => {
+    const e = document.createElement(balise);
+    for (const [nom, valeur] of Object.entries(attributs)) {
+      if (valeur === null || valeur === undefined || valeur === false) continue;
+      if (nom.startsWith("on")) e.addEventListener(nom.slice(2), valeur);
+      else if (nom === "value") e.value = valeur;
+      else e.setAttribute(nom, valeur === true ? "" : valeur);
+    }
+    e.append(...enfants.flat().filter((x) => x !== null && x !== undefined && x !== false));
+    return e;
+  };
+
+  const TRACES = {
+    soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    grille: '<rect x="3.5" y="4.5" width="17" height="16" rx="4"/><path d="M3.5 9.5h17M8.5 2.5v4M15.5 2.5v4M9 15l2 2 4-4"/>',
+    reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    gauche: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+    droite: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
+    haut: '<path d="M5.5 14.5 12 8l6.5 6.5"/>',
+    bas: '<path d="M5.5 9.5 12 16l6.5-6.5"/>',
+    coche: '<path d="m5.5 12.5 4.3 4.3 8.7-9.3"/>',
+    feuille: '<path d="M5 19c0-9 5-14 15-14 0 10-5 14-11 14-2 0-4-1-4-3M5 19c2-5 5-7.500 9-9"/>',
+  };
+  // Les bouches vont de « bof » à « très bien ».
+  const BOUCHES = ["M8 16.500q4-3 8 0", "M8.500 15.800q3.500-1.300 7 0", "M8.500 15.300h7", "M8.500 14.800q3.500 2 7 0", "M8 14q4 4.500 8 0"];
+
+  const svg = (trace) => {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    e.setAttribute("viewBox", "0 0 24 24");
+    e.setAttribute("aria-hidden", "true");
+    e.innerHTML = trace; // tracés fixes ci-dessus uniquement
+    return e;
+  };
+  const icone = (nom) => svg(TRACES[nom]);
+  const visage = (n) => svg(`<circle cx="12" cy="12" r="9.500"/><path d="M9 9.500v.6M15 9.500v.6"/><path d="${BOUCHES[n]}"/>`);
+
+  // Rangée de visages : un geste pour choisir, un second pour effacer.
+  const choixVisages = ({ nom, cle, options, valeur, choisir }) =>
+    el("div", { class: "visages", role: "group", "aria-label": nom },
+      options.map(([texte, bouche], i) =>
+        el("button", {
+          type: "button", class: "visage", "data-cle": `${cle}-${i + 1}`,
+          "aria-pressed": String(valeur === i + 1),
+          onclick: () => choisir(valeur === i + 1 ? null : i + 1),
+        }, visage(bouche), el("span", {}, texte))));
+
+  const caseACocher = ({ cle, texte, cochee, basculer }) =>
+    el("button", {
+      type: "button", class: "coche", role: "checkbox", "data-cle": cle,
+      "aria-checked": String(cochee), onclick: () => basculer(!cochee),
+    }, el("span", { class: "rond" }, icone("coche")), el("span", { class: "nom" }, texte));
+
+  let minuterie;
+  const message = (texte) => {
+    const zone = document.getElementById("message");
+    zone.textContent = texte;
+    zone.classList.add("visible");
+    clearTimeout(minuterie);
+    minuterie = setTimeout(() => zone.classList.remove("visible"), 4000);
+  };
+
+  const dialogue = (titre, contenu, boutons) => {
+    const d = el("dialog", { "aria-label": titre }, el("h2", {}, titre), contenu, el("div", { class: "boutons" }, boutons));
+    d.addEventListener("close", () => d.remove());
+    document.body.append(d);
+    d.showModal();
+    return d;
+  };
+
+  const date = (texte, options) => {
+    const t = Logique.versDate(texte).toLocaleDateString("fr-FR", options);
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  };
+
+  const SOMMEIL = [["Mal", 0], ["Moyen", 2], ["Bien", 4]];
+  const HUMEURS = [["Difficile", 0], ["Bof", 1], ["Ça va", 2], ["Bien", 3], ["Très bien", 4]];
+
+  globalThis.Interface = { el, icone, choixVisages, caseACocher, message, dialogue, date, SOMMEIL, HUMEURS };
+})();

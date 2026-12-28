@@ -1,0 +1,78 @@
+// Lecture et enregistrement. Pour l'instant : dans le navigateur de cet appareil.
+// À l'étape 2, seul ce fichier changera pour passer par la base synchronisée.
+(() => {
+  const PREFIXE = "planner/";
+  const cle = (collection, id) => `${PREFIXE}${collection}/${id}`;
+  const abonnes = new Set();
+  const prevenir = () => abonnes.forEach((f) => f());
+
+  const lire = (collection, id) => {
+    const texte = localStorage.getItem(cle(collection, id));
+    return texte === null ? null : JSON.parse(texte);
+  };
+
+  const cles = () =>
+    Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
+      .filter((k) => k.startsWith(PREFIXE));
+
+  const lister = (collection) =>
+    cles().filter((k) => k.startsWith(`${PREFIXE}${collection}/`))
+      .map((k) => ({ ...JSON.parse(localStorage.getItem(k)), id: k.split("/")[2] }));
+
+  // champs : { "sommeil.lever": "07:00" }. Une valeur null efface le champ.
+  const modifier = (collection, id, champs, { silencieux = false } = {}) => {
+    const fiche = lire(collection, id) ?? {};
+    for (const [chemin, valeur] of Object.entries(champs)) {
+      const parties = chemin.split(".");
+      const dernier = parties.pop();
+      let cible = fiche;
+      for (const p of parties) cible = cible[p] ??= {};
+      if (valeur === null) delete cible[dernier];
+      else cible[dernier] = valeur;
+    }
+    localStorage.setItem(cle(collection, id), JSON.stringify(fiche));
+    if (!silencieux) prevenir();
+  };
+
+  const toutLire = () => {
+    const tout = {};
+    for (const k of cles().sort()) {
+      const [, collection, id] = k.split("/");
+      (tout[collection] ??= {})[id] = JSON.parse(localStorage.getItem(k));
+    }
+    return tout;
+  };
+
+  // Remplace tout. En cas d'échec, remet exactement l'état d'avant.
+  const toutRemplacer = (donnees) => {
+    const avant = cles().map((k) => [k, localStorage.getItem(k)]);
+    const vider = () => cles().forEach((k) => localStorage.removeItem(k));
+    try {
+      vider();
+      for (const [collection, fiches] of Object.entries(donnees)) {
+        for (const [id, fiche] of Object.entries(fiches)) {
+          localStorage.setItem(cle(collection, id), JSON.stringify(fiche));
+        }
+      }
+    } catch (erreur) {
+      vider();
+      avant.forEach(([k, v]) => localStorage.setItem(k, v));
+      throw erreur;
+    }
+    prevenir();
+  };
+
+  const premiereOuverture = () => {
+    if (cles().length > 0) return;
+    Contenu.habitudesDeDepart.forEach((h, i) =>
+      modifier("habitudes", h.id, { nom: h.nom, jours: [1, 2, 3, 4, 5, 6, 7], ordre: i }, { silencieux: true }));
+  };
+
+  // Un autre onglet du même navigateur a changé quelque chose.
+  addEventListener("storage", (e) => { if (e.key === null || e.key.startsWith(PREFIXE)) prevenir(); });
+
+  globalThis.Donnees = {
+    lire, lister, modifier, toutLire, toutRemplacer, premiereOuverture,
+    abonner: (f) => abonnes.add(f),
+  };
+})();
