@@ -156,6 +156,8 @@ test("contenu : 20 recettes à l'Airfryer, 30 minutes au plus, peu de lactose", 
   for (const r of recettesDeDepart) {
     assert.ok(r.duree <= 30 && r.personnes === 2 && !(r.id in anciennesRecettes), r.nom);
     assert.ok(r.etapes.some((e) => /Zones? 1.*°C, \d+ minutes/.test(e)), r.nom);
+    assert.ok(!r.etapes.some((e) => /tiroir|secoue/i.test(e)), r.nom); // bacs en verre
+    for (const [, t] of r.etapes.join(" ").matchAll(/Air Fry, (\d+) °C/g)) assert.ok(Number(t) <= 200, r.nom);
     // Aucune cuisson ne dépasse la durée annoncée
     for (const [, n] of r.etapes.join(" ").matchAll(/°C, (\d+) minutes/g)) assert.ok(Number(n) < r.duree, r.nom);
     for (const i of r.ingredients) assert.ok(!/mozzarella|feta|ricotta|\blait\b|beurre/i.test(i) && (!/crème|yaourt/i.test(i) || /soja|coco/.test(i)), i);

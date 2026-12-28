@@ -158,6 +158,7 @@
   const vueRecettes = () => {
     const recettes = lister();
     return [
+      el("p", { class: "note" }, Contenu.noteCuisson),
       el("div", { class: "groupe" }, recettes.length
         ? recettes.map((r) => ligne({ cle: `recette-${r.id}`, titre: r.nom, detail: personnes(r.personnes), valeur: Logique.texteDuree(r.duree), ouvre: true, onclick: () => ouvrirRecette(r.id) }))
         : el("p", { class: "vide" }, "Ton carnet est vide. Ajoute un plat que tu aimes.")),

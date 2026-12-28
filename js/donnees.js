@@ -81,6 +81,11 @@
       Contenu.recettesDeDepart.forEach(({ id, ...r }) => modifier("recettes", id, r, { silencieux: true }));
       modifier("reglages", "repas", { recettesCreees: true, airfryerCree: true }, { silencieux: true });
     }
+    // Recettes corrigées depuis : mises à jour, sauf celles que tu as modifiées ou supprimées.
+    for (const { id, ...r } of Contenu.recettesDeDepart) {
+      const actuelle = lire("recettes", id);
+      if (actuelle && Logique.empreinte(actuelle) === Contenu.recettesAvantCrispi[id]) modifier("recettes", id, r, { silencieux: true });
+    }
     // Les anciennes recettes jamais modifiées s'en vont. Celle d'un repas encore à venir attend que ce repas soit passé.
     const aujourdhui = Logique.versTexte(new Date());
     const prevues = new Set(lister("repas").filter((m) => m.date >= aujourdhui).map((m) => m.recette));
