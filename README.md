@@ -4,10 +4,11 @@ Application personnelle, en HTML, CSS et JavaScript simples. Rien à installer n
 ouvre `index.html` dans un navigateur.
 
 ## Où modifier quoi
-- `js/contenu.js` : habitudes de départ et petites actions des mauvais jours.
+- `js/contenu.js` : habitudes et programme de sport de départ, petites actions des mauvais jours,
+  étapes et textes du voyage.
 - `css/style.css` : couleurs, tout en haut du fichier. L'effet de verre (classe `verre`) est réservé
   à ce qui flotte : barre d'onglets, boutons flottants, feuilles.
-- `js/ecran-*.js` : un fichier par écran.
+- `js/ecran-*.js` : un fichier par écran. `js/carte-voyage.js` : dessin de la carte du module Sport.
 - `js/logique.js` : règles de calcul. `js/donnees.js` : enregistrement.
 
 ## Tests

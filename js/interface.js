@@ -18,6 +18,7 @@
     grille: '<rect x="3.5" y="4.5" width="17" height="16" rx="4"/><path d="M3.5 9.5h17M8.5 2.5v4M15.5 2.5v4M9 15l2 2 4-4"/>',
     reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     lune: '<path d="M20 14.5A8.500 8.500 0 1 1 9.500 4a6.800 6.800 0 0 0 10.500 10.500Z"/>',
+    sport: '<path d="M3 9.500v5M6.500 6.500v11M17.500 6.500v11M21 9.500v5M6.500 12h11"/>',
     crayon: '<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19 4 20ZM13 20h7"/>',
     gauche: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
     droite: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
@@ -55,17 +56,37 @@
       "aria-checked": String(cochee), onclick: () => basculer(!cochee),
     }, el("span", { class: "rond" }, icone("coche")), el("span", { class: "nom" }, texte));
 
-  let minuterie;
-  const message = (texte) => {
-    const zone = document.getElementById("message");
-    zone.textContent = texte;
-    zone.classList.add("visible");
-    clearTimeout(minuterie);
-    minuterie = setTimeout(() => zone.classList.remove("visible"), 4000);
+  // Sept boutons ronds, du lundi au dimanche.
+  const INITIALES = ["L", "M", "M", "J", "V", "S", "D"];
+  const NOMS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+  const choixJours = (depart) => {
+    const jours = new Set(depart);
+    const element = el("fieldset", {}, el("legend", {}, "Jours"),
+      el("div", { class: "semaine" }, NOMS.map((nom, i) =>
+        el("button", {
+          type: "button", class: "jour", "aria-label": nom, "aria-pressed": String(jours.has(i + 1)),
+          onclick: (e) => {
+            if (!jours.delete(i + 1)) jours.add(i + 1);
+            e.currentTarget.setAttribute("aria-pressed", String(jours.has(i + 1)));
+          },
+        }, INITIALES[i]))));
+    return { element, valeur: () => [...jours].sort() };
   };
 
-  const dialogue = (titre, contenu, boutons) => {
-    const d = el("dialog", { "aria-label": titre }, el("h2", {}, titre), contenu, el("div", { class: "boutons" }, boutons));
+  let minuterie;
+  // bouton (facultatif) : { texte, action }, par exemple pour annuler.
+  const message = (texte, bouton) => {
+    const zone = document.getElementById("message");
+    zone.replaceChildren(texte, ...(bouton ? [el("button", {
+      type: "button", onclick: () => { zone.classList.remove("visible"); bouton.action(); },
+    }, bouton.texte)] : []));
+    zone.classList.add("visible");
+    clearTimeout(minuterie);
+    minuterie = setTimeout(() => zone.classList.remove("visible"), bouton ? 8000 : 4000);
+  };
+
+  const dialogue = (titre, contenu, boutons, teinte = "") => {
+    const d = el("dialog", { class: teinte, "aria-label": titre }, el("h2", {}, titre), contenu, el("div", { class: "boutons" }, boutons));
     d.addEventListener("close", () => d.remove());
     document.body.append(d);
     d.showModal();
@@ -73,9 +94,9 @@
   };
 
   // Ligne d'une liste : icône, titre, précision et valeur éventuelles.
-  const ligne = ({ cle, ic, teinte, titre, detail, valeur, ouvre, onclick }) =>
-    el("button", { type: "button", class: `ligne ${teinte}`, "data-cle": cle, "aria-haspopup": ouvre ? "dialog" : null, onclick },
-      icone(ic),
+  const ligne = ({ cle, ic, teinte = "", titre, detail, valeur, ouvre, onclick }) =>
+    el("button", { type: "button", class: `ligne ${teinte}`, "data-cle": cle, "aria-haspopup": ouvre === true ? "dialog" : null, onclick },
+      ic && icone(ic),
       el("span", { class: "nom" }, titre, detail && el("span", { class: "detail" }, detail)),
       valeur && el("span", { class: "valeur" }, valeur),
       ouvre && el("span", { class: "chevron" }, icone("droite")));
@@ -117,5 +138,5 @@
   const SOMMEIL = [["Mal", 0], ["Moyen", 2], ["Bien", 4]];
   const HUMEURS = [["Difficile", 0], ["Bof", 1], ["Ça va", 2], ["Bien", 3], ["Très bien", 4]];
 
-  globalThis.Interface = { el, icone, choixVisages, caseACocher, message, dialogue, ligne, feuille, date, SOMMEIL, HUMEURS };
+  globalThis.Interface = { el, svg, icone, INITIALES, choixJours, choixVisages, caseACocher, message, dialogue, ligne, feuille, date, SOMMEIL, HUMEURS };
 })();

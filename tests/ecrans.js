@@ -87,7 +87,7 @@ const sortie = process.argv[2];
     await p.getByRole("button", { name: "Mauvais jour" }).click();
 
     // Grille du mois
-    await onglet("Habitudes").click();
+    await p.getByRole("link", { name: "Suivi" }).click();
     await p.getByRole("heading", { name: "Habitudes", exact: true, level: 1 }).waitFor();
     await p.getByText("2 fois ce mois-ci").waitFor();
     await p.getByRole("button", { name: "Boire un verre d'eau au réveil, 26 décembre" }).click();
@@ -108,6 +108,63 @@ const sortie = process.argv[2];
     assert.equal(await p.getByRole("checkbox").count(), 3);
     assert.equal(await p.getByRole("checkbox").first().textContent(), "Bouger 5 minutes");
 
+    // Sport : une séance en un geste, puis arrivée à Bree avec une seconde
+    await p.getByRole("button", { name: /^Séance du jour.*Marche tranquille.*15 min/ }).click();
+    await p.getByRole("heading", { name: "Sport", exact: true, level: 1 }).waitFor();
+    await p.getByText("Encore 30 minutes d'effort").waitFor();
+    await p.getByRole("button", { name: "C'est fait" }).click();
+    await p.getByText("Faite, 15 min").waitFor();
+    await p.getByText("Encore 15 minutes d'effort").waitFor();
+    await verifierLargeur("sport");
+    await p.getByRole("button", { name: "Noter une autre séance" }).click();
+    await p.getByLabel("Activité").first().selectOption("velo");
+    await p.getByLabel("Durée en minutes").fill("beaucoup");
+    await p.getByRole("button", { name: "Enregistrer" }).click();
+    await p.getByText("Indique une durée en minutes").waitFor();
+    await p.getByLabel("Durée en minutes").fill("20");
+    await p.getByLabel("Distance").fill("4,5");
+    await p.getByLabel("Jour", { exact: true }).fill("2026-12-23");
+    await verifierLargeur("noter");
+    await p.getByRole("button", { name: "Enregistrer" }).click();
+    await p.getByText("Nouvelle étape atteinte").waitFor();
+    await p.waitForTimeout(sortie ? 400 : 0);
+    await verifierLargeur("arrivee");
+    await p.getByRole("button", { name: "Terminé" }).click();
+    await p.getByRole("button", { name: "Bree, dernière étape atteinte" }).waitFor();
+    await p.getByRole("button", { name: "Semaine du 21 décembre : 20 minutes" }).click();
+    await p.locator(".lecture", { hasText: "20 minutes" }).waitFor();
+    await p.getByRole("button", { name: /^Fondcombe/ }).click();
+    await p.getByText("Encore 115 minutes d'effort").waitFor();
+    await terminer();
+    // Suppression, puis annulation
+    await p.getByRole("button", { name: /^Vélo.*20 min, 4,5 km/ }).click();
+    await p.getByRole("button", { name: "Supprimer" }).click();
+    await p.getByText("Encore 15 minutes d'effort").waitFor();
+    await p.getByRole("button", { name: "Annuler" }).click();
+    await p.getByText("Encore 45 minutes d'effort").waitFor();
+    // Programme
+    await p.getByRole("button", { name: "Ajouter une séance au programme" }).click();
+    await p.getByLabel("Nom").fill("Yoga du soir");
+    await p.getByLabel("Activité").first().selectOption("yoga");
+    await p.getByRole("button", { name: "Mercredi", exact: true }).click();
+    await p.getByRole("button", { name: "Enregistrer" }).click();
+    await p.getByRole("button", { name: /^Yoga du soir.*mer\./ }).waitFor();
+    // Fin du voyage et nouveau départ
+    await p.evaluate(() => Donnees.modifier("seances", "long", { nom: "Course", type: "course", duree: 1100, date: "2026-11-02" }));
+    await p.getByRole("button", { name: "Repartir de la Comté" }).click();
+    await p.getByText("Encore 30 minutes d'effort").waitFor();
+    // Déplacer la séance du jour à hier : elle n'est plus faite aujourd'hui, et rien n'est compté deux fois
+    const total = () => p.evaluate(() => Logique.minutesTotales(Donnees.lister("seances")));
+    const avantDeplacement = await total();
+    await p.getByRole("button", { name: "Modifier" }).click();
+    await p.getByLabel("Jour", { exact: true }).fill("2026-12-27");
+    await p.getByRole("button", { name: "Enregistrer" }).click();
+    await p.getByRole("button", { name: "C'est fait" }).waitFor();
+    assert.equal(await total(), avantDeplacement);
+    await p.getByRole("button", { name: "C'est fait" }).click();
+    await onglet("Aujourd'hui").click();
+    await p.getByRole("button", { name: /^Séance du jour.*Faite/ }).waitFor();
+
     // Export, effacement, import : identique
     await p.getByRole("link", { name: "Réglages" }).click();
     await p.getByRole("heading", { name: "Réglages", exact: true, level: 1 }).waitFor();
@@ -125,14 +182,14 @@ const sortie = process.argv[2];
     assert.deepEqual(await p.evaluate(() => Donnees.toutLire()), avant);
 
     // Texte doublé : rien ne déborde, et les cibles tactiles restent assez grandes
-    for (const ecran of ["Aujourd'hui", "Habitudes"]) {
-      await onglet(ecran).click();
+    for (const ecran of ["Sport", "Aujourd'hui", "Habitudes"]) {
+      await (ecran === "Habitudes" ? p.getByRole("link", { name: "Suivi" }) : onglet(ecran)).click();
       await p.getByRole("heading", { name: ecran, exact: true, level: 1 }).waitFor();
       const petites = await p.evaluate(() => [...document.querySelectorAll("button, a")]
         .filter((e) => { const r = e.getBoundingClientRect(); return r.height < 43.5 || r.width < 40; }).map((e) => `${e.dataset.cle || e.textContent} ${e.getBoundingClientRect().width}x${e.getBoundingClientRect().height}`));
       if (largeur < 500) assert.deepEqual(petites, [], `cibles trop petites : ${ecran}`);
       await p.evaluate(() => { document.documentElement.style.fontSize = "34px"; });
-      await verifierLargeur(`grand-texte-${ecran === "Habitudes" ? "habitudes" : "aujourdhui"}`);
+      await verifierLargeur(`grand-texte-${ecran === "Aujourd'hui" ? "aujourdhui" : ecran.toLowerCase()}`);
       await p.evaluate(() => { document.documentElement.style.fontSize = ""; });
     }
 
@@ -150,7 +207,7 @@ const sortie = process.argv[2];
         let min = 1, max = 0;
         for (let i = 0; i < px.length; i += 4 * 7) { const l = lum(px[i], px[i + 1], px[i + 2]); min = Math.min(min, l); max = Math.max(max, l); }
         document.getElementById("ecran").hidden = document.getElementById("onglets").hidden = document.getElementById("message").hidden = false;
-        return Object.fromEntries(["--texte", "--discret", "--sauge"].map((nom) => {
+        return Object.fromEntries(["--texte", "--discret", "--sauge", "--bleu"].map((nom) => {
           g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(nom); g.fillRect(0, 0, 1, 1);
           const t = lum(...g.getImageData(0, 0, 1, 1).data);
           return [nom, Math.min(...[min, max].map((f) => (Math.max(t, f) + 0.05) / (Math.min(t, f) + 0.05)))];

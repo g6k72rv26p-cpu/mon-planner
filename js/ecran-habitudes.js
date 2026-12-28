@@ -1,8 +1,6 @@
 // Grille du mois, sommeil et journal passés, gestion des habitudes.
 (() => {
-  const { el, icone, message, dialogue, date: dateLisible, SOMMEIL, HUMEURS } = Interface;
-  const INITIALES = ["L", "M", "M", "J", "V", "S", "D"];
-  const NOMS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+  const { el, icone, message, dialogue, INITIALES, choixJours, date: dateLisible, SOMMEIL, HUMEURS } = Interface;
 
   const carteMois = (h, mois, fiches, aujourdhui) => {
     const dates = Logique.joursDuMois(mois);
@@ -27,26 +25,18 @@
 
   const editer = (h, habitudes) => {
     const nom = el("input", { type: "text", maxlength: 80, value: h?.nom ?? "", placeholder: "Une toute petite habitude" });
-    const jours = new Set(h?.jours ?? [1, 2, 3, 4, 5, 6, 7]);
+    const jours = choixJours(h?.jours ?? [1, 2, 3, 4, 5, 6, 7]);
     const erreur = el("p", { class: "discret", role: "alert" });
     const contenu = el("div", { class: "formulaire" },
       el("label", {}, "Nom", nom),
-      el("fieldset", {}, el("legend", {}, "Jours"),
-        el("div", { class: "semaine" }, NOMS.map((n, i) =>
-          el("button", {
-            type: "button", class: "jour", "aria-label": n, "aria-pressed": String(jours.has(i + 1)),
-            onclick: (e) => {
-              if (!jours.delete(i + 1)) jours.add(i + 1);
-              e.currentTarget.setAttribute("aria-pressed", String(jours.has(i + 1)));
-            },
-          }, INITIALES[i])))),
+      jours.element,
       erreur);
     const enregistrer = () => {
       const texte = nom.value.trim();
       if (!texte) { erreur.textContent = "Donne un petit nom à cette habitude."; nom.focus(); return; }
-      if (!jours.size) { erreur.textContent = "Choisis au moins un jour."; return; }
+      if (!jours.valeur().length) { erreur.textContent = "Choisis au moins un jour."; return; }
       const id = h?.id ?? "h" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (o) => o.toString(16).padStart(2, "0")).join("");
-      const champs = { nom: texte, jours: [...jours].sort() };
+      const champs = { nom: texte, jours: jours.valeur() };
       if (!h) champs.ordre = Math.max(-1, ...habitudes.map((x) => x.ordre ?? 0)) + 1;
       d.close();
       Donnees.modifier("habitudes", id, champs);
@@ -111,6 +101,7 @@
     const montrees = habitudes.filter((h) => !h.masquee || Logique.nombreDeFois(Object.values(fiches), h.id));
     const reussies = Object.values(fiches).filter(Logique.journeeReussie).length;
     return [
+      el("a", { class: "lien retour", href: "#aujourdhui", "data-cle": "retour" }, icone("gauche"), "Aujourd'hui"),
       el("header", { class: "entete" },
         el("div", {}, el("h1", {}, "Habitudes"),
           el("p", { class: "discret" }, dateLisible(mois + "-01", { month: "long", year: "numeric" }),

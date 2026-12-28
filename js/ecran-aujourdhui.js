@@ -97,22 +97,28 @@
     ];
   }, "ouvrir-journal");
 
-  const maJournee = (date, jour) => {
+  const maJournee = (date, jour, aujourdhui) => {
     const s = jour.sommeil ?? {};
     const nuit = Logique.texteDuree(Logique.dureeSommeil(s.coucher, s.lever)) || (s.ressenti && SOMMEIL[s.ressenti - 1][0]);
     const journal = (jour.humeur && HUMEURS[jour.humeur - 1][0]) || (jour.journal && "Écrit");
     return el("section", {},
       el("div", { class: "titre large" }, el("h2", {}, "Ma journée")),
       el("div", { class: "groupe" },
+        date === aujourdhui && EcranSport.prevues(date).map((p) => ligne({
+          cle: `seance-du-jour-${p.id}`, ic: "sport", teinte: "bleu", titre: "Séance du jour", detail: p.nom,
+          valeur: p.faite ? "Faite" : Logique.texteDuree(p.duree), ouvre: "page", onclick: () => { location.hash = "sport"; },
+        })),
         ligne({ cle: "ouvrir-sommeil", ic: "lune", teinte: "indigo", titre: "Sommeil", valeur: nuit || "À noter", ouvre: true, onclick: () => ouvrirSommeil(date) }),
         ligne({ cle: "ouvrir-journal", ic: "crayon", teinte: "orange", titre: "Journal", valeur: journal || "À écrire", ouvre: true, onclick: () => ouvrirJournal(date) })));
   };
+
+  const lienSuivi = () => el("a", { class: "lien suivi", href: "#habitudes", "data-cle": "suivi" }, "Suivi", icone("droite"));
 
   const mauvaisJour = (date, jour, habitudes) => {
     const m = jour.mauvaisJour;
     const h = habitudes.find((x) => x.id === m.habitude);
     return el("section", {},
-      el("div", { class: "titre" }, el("h2", {}, "Journée réussie")),
+      el("div", { class: "titre" }, el("h2", {}, "Journée réussie"), lienSuivi()),
       el("p", { class: "note" }, "Le reste peut attendre. Si tu en as l'énergie, juste ceci :"),
       el("div", { class: "groupe" },
         h && caseHabitude(date, jour, h),
@@ -130,7 +136,7 @@
     const prevues = Logique.habitudesDuJour(toutes, date);
     return el("section", {},
       el("div", { class: "titre" }, el("h2", {}, "Habitudes"),
-        el("a", { class: "lien suivi", href: "#habitudes", "data-cle": "suivi" }, "Suivi", icone("droite"))),
+        lienSuivi()),
       el("div", { class: "groupe" },
         prevues.length
           ? prevues.map((h) => caseHabitude(date, jour, h))
@@ -156,7 +162,7 @@
       entete(date, aujourdhui, allerAuJour),
       el("div", { class: "colonnes" },
         jour.mauvaisJour ? mauvaisJour(date, jour, toutes) : habitudesDuJour(date, jour, toutes),
-        maJournee(date, jour)),
+        maJournee(date, jour, aujourdhui)),
     ];
   };
 

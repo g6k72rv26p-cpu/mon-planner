@@ -2,9 +2,9 @@
 (() => {
   const { el, icone, message } = Interface;
   // Un module n'apparaît ici que lorsqu'il fonctionne (5 onglets au plus).
-  // Habitudes quittera la barre à l'arrivée de Sport : on y accède aussi par « Suivi ».
-  const ONGLETS = [["aujourdhui", "Aujourd'hui", "soleil"], ["habitudes", "Habitudes", "grille"]];
-  const ECRANS = ["aujourdhui", "habitudes", "reglages"];
+  // Habitudes et Réglages s'ouvrent depuis Aujourd'hui.
+  const ONGLETS = [["aujourdhui", "Aujourd'hui", "soleil"], ["sport", "Sport", "sport"]];
+  const ECRANS = ["aujourdhui", "habitudes", "sport", "reglages"];
   const maintenant = () => Logique.versTexte(new Date());
 
   let aujourdhui = maintenant();
@@ -28,6 +28,7 @@
     const contenu = {
       aujourdhui: () => EcranAujourdhui.afficher({ date, aujourdhui, allerAuJour }),
       habitudes: () => EcranHabitudes.afficher({ mois, aujourdhui, allerAuMois, allerAuJour }),
+      sport: () => EcranSport.afficher({ aujourdhui }),
       reglages: () => EcranReglages.afficher(),
     }[ecran]();
     zone.replaceChildren(...contenu);
@@ -35,12 +36,11 @@
 
     document.getElementById("onglets").replaceChildren(el("p", {}, "Mon planner"), ...ONGLETS.map(([id, texte, ic]) =>
       el("a", {
-        href: `#${id}`, "data-cle": `onglet-${id}`, // Réglages s'ouvre depuis Aujourd'hui : cet onglet reste donc allumé.
-        "aria-current": id === ecran ? "page" : id === "aujourdhui" && ecran === "reglages" ? "true" : null,
+        href: `#${id}`, "data-cle": `onglet-${id}`, // Les écrans sans onglet s'ouvrent depuis Aujourd'hui, qui reste donc allumé.
+        "aria-current": id === ecran ? "page" : id === "aujourdhui" && !ONGLETS.some(([o]) => o === ecran) ? "true" : null,
         // Toucher l'onglet ramène toujours au jour ou au mois en cours.
         onclick: () => {
           if (id === "aujourdhui") date = aujourdhui;
-          if (id === "habitudes") mois = aujourdhui.slice(0, 7);
           if (id === ecranActuel()) dessiner();
         },
       }, icone(ic), texte)));

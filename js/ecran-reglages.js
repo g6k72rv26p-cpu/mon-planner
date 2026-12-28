@@ -32,7 +32,7 @@
           type: "button", class: "bouton",
           onclick: () => {
             d.close();
-            try { Donnees.toutRemplacer(donnees); message("Import terminé."); }
+            try { Donnees.toutRemplacer(donnees); Donnees.premiereOuverture(); message("Import terminé."); }
             catch { message("L'import n'a pas abouti. Tes données d'avant sont intactes."); }
           },
         }, "Remplacer"),
