@@ -2,15 +2,15 @@
 :root {
   --fond: #f2f2f7; --carte: #fff; --texte: #000; --discret: #59595f;
   --sauge: #4f6b55; --sur-sauge: #fff; --champ: #efeff0; --trait: #d3d3d8; --contour: #7c7c82; --chevron: #a5a5aa;
-  --verre: rgb(255 255 255 / .88); --verre-feuille: rgb(255 255 255 / .92);
+  --verre: rgb(255 255 255 / .92); --verre-feuille: rgb(255 255 255 / .92);
   --verre-bord: rgb(255 255 255 / .8); --verre-choisi: rgb(120 120 128 / .12); --ombre: rgb(0 0 0 / .12);
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --fond: #000; --carte: #1c1c1e; --texte: #fff; --discret: #a5a5ac;
     --sauge: #a9c4ab; --sur-sauge: #132016; --champ: #323236; --trait: #3d3d41; --contour: #8e8e93; --chevron: #6c6c71;
-    --verre: rgb(44 44 46 / .8); --verre-feuille: rgb(36 36 38 / .94);
-    --verre-bord: rgb(255 255 255 / .14); --verre-choisi: rgb(120 120 128 / .3); --ombre: rgb(0 0 0 / .5);
+    --verre: rgb(44 44 46 / .88); --verre-feuille: rgb(36 36 38 / .94);
+    --verre-bord: rgb(255 255 255 / .14); --verre-choisi: rgb(120 120 128 / .24); --ombre: rgb(0 0 0 / .5);
   }
 }
 @media (prefers-contrast: more) {
